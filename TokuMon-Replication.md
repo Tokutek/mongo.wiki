@@ -55,7 +55,29 @@ Here is where the existing replication algorithm depends on the idempotentness o
 
 The requirement of idempotentness has caused them issues and has been difficult to get right.
 
-### Failover
+### Failover (recovering from crash)
+
+I am not sure what happens when a secondary fails, but I imagine it is brought back up and is caught up with the master. Because the secondary is guaranteed to be behind the master, this seems straightforward.
+
+Where things get interesting is if the primary goes down. In this case, a secondary must step up and become primary.
+
+For the purposes of this section, consider two kinds of secondaries:
+ - those that can become a primary in the event of a failover (as defined by the user)
+ - and those that cannot become a primary.
+
+When the primary goes down, all secondaries have data up to some position in the opLog. Note that this does not mean all data has been applied, just that the data resides in the opLog. Here is what is done:
+ - the secondary that is the furthest along is chosen. (If there is a tie, based on user settings, the tie is broken, but that is not very interesting).
+ - If this secondary is NOT eligible to become the new primary, then some eligible secondary connects to this secondary, is brought up to date by this secondary via replication, and that eligible secondary becomes the new primary.
+
+The new primary finishes applying all the data in its opLog to its collections, and then work can resume.
+
+Now what happens to the old failed primary? Note that the secondary that became the new primary may have lost some data that the primary had. So the old primary may not be able to just stick it self as a secondary, because some of its data may not be on the new primary. What MongoDB does in this case is an open question as of now, but I believe the user has two options:
+ - rebuild the primary from scratch
+ - try to manually rollback information to bring it in a state that the secondary can use.
+
+MongoDB claims that the primary coming up and having invalid data like this is a rare scenario.
+
+## TokuMon Replication Design
 
 ## Important stuff
 WE ARE NOT IDEMPOTENT.
