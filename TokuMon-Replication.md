@@ -2,7 +2,7 @@ THIS WIKI IS NOT COMPLETE
 
 This document describes the user experience and behavior of replication in TokuMon.
 
- = TokuMon Replication =
+#  TokuMon Replication
 
 First, quick glossary of how some terms relate between MongoDB and MySQL (going from MongoDB -> MySQL):
  - collection = table
