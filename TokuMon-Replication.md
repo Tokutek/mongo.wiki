@@ -2,7 +2,7 @@ THIS WIKI IS NOT COMPLETE
 
 This document describes the user experience and behavior of replication in TokuMon.
 
-#  TokuMon Replication
+# TokuMon Replication
 
 First, quick glossary of how some terms relate between MongoDB and MySQL (going from MongoDB -> MySQL):
  - collection = table
@@ -17,9 +17,9 @@ At a high level, vanilla MongoDB replication works as follows:
  - The secondary instances are read-only. To modify a secondary instance, one must take the secondary out of the replica set.
  - If the primary goes down for some reasons, one of the secondaries gets promoted to be the new primary. In other words, they have automatic failover. Whatever data that was on the primary that did not make it to the secondaries is lost.
 
- == Basic Vanilla MongoDB replication algorithms ==
+## Basic Vanilla MongoDB replication algorithms
 
- === Simple Replication ===
+### Simple Replication
 
 First, some notes on the data:
  - On the primary, the replication data is stored in a collection that is called the opLog. This is the first big difference between MySQL and MongoDB. In MySQL, the master stores replication data in flat files called the binary log. In MongoDB, this information is stored in another dictionary. Using this in TokuMon, that means writing to the opLog can be done with the same transaction that does the actual work, so keeping the opLog consistent with the state of collections is trivial. In MySQL, two-phase commit is required.
@@ -44,20 +44,23 @@ Here are some nice design properties that they have:
  - Upon coming up from a crash, there are no gaps in their opLog. If A comes before B before the crash, and B survives the crash, then A also survived the crash.
  - Because they are not transactional, MongoDB does not get screwed by a large update statement the way that MySQL does with row based replication. Yes, much data is written to the opLog, but because they write it as they do the work, there is not a large stall at the end of the transaction to replicate all of the data the way there is with MySQL.
 
- === Creating a slave ===
+### Creating a slave
 
 At a high level, here is how a slave is created:
  - the position in the opLog is recorded
  - They iterate over the opLog and all collections, copying them.
  - When the copying to the secondary is complete, they replicate from the primary starting at the recorded position
 
-Here is where the existing replication algorithm depends on the idempotentness of applying opLog data to slaves. Because MongoDB is not transactional, the state of the copied collections is not a snapshot from the time the position in the opLog was recorded. The state of each collection is undefined. However, if playing their opLog is idemp
+Here is where the existing replication algorithm depends on the idempotentness of applying opLog data to slaves. Because MongoDB is not transactional, the state of the copied collections is not a snapshot from the time the position in the opLog was recorded. The state of each collection is undefined. However, if playing their opLog is idempotent, then they can start at the recorded position, catch up with the primary, and be assured that their secondary is in sync with their primary.
 
- === Failover ===
+The requirement of idempotentness has caused them issues and has been difficult to get right.
 
- == Important stuff ==
+### Failover
+
+## Important stuff
 WE ARE NOT IDEMPOTENT.
 
- == Miscellaneous stuff ==
+## Miscellaneous stuff
 
  - opLog is a capped collection, so they automatically keep it a certain size
+ - fileops is tricky with point in time recovery and with creating a slave
