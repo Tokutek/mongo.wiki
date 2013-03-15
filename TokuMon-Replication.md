@@ -138,7 +138,11 @@ Here is how a secondary works:
  - when the transaction commits, the data is now considered to be on secondary, and any secondary write concern that the primary may have with respect to that GTID
  - another thread notices added GTIDs and spawns threads to apply them to collections. By some algorithm, assume some GTIDs may be applied to collections in parallel. This implies that GTIDs may be committed to collections out of order.
 
-Now let's discuss what happens when a secondary crashes. Because GTIDs are added to the secondary's opLog in order, the secondary knows the end of the opLog is the position where the primary must start replicating. Because the application of GTIDs to collections may happen out of order, there is not a defined location in the opLog where entries before that position have been applied to collections and entries after that position have not been applied. Here is a familiar example. The secondary's opLog has GTIDs A, B, and C, where A and C have been applied, but B has not. Upon recovering from a crash, the secondary must find a way to apply B, but not C.
+Now let's discuss what happens when a secondary crashes. 
+
+Because GTIDs are added to the secondary's opLog in order, the secondary knows the end of the opLog is the position where the primary must start replicating. Hence, we know the minimum uncommitted GTID is the end of the opLog, and that there are no gaps in the opLog that must be filled by the primary.
+
+Because the application of GTIDs to collections may happen out of order, there is not a defined location in the opLog where entries before that position have been applied to collections and entries after that position have not been applied. Here is a familiar example. The secondary's opLog has GTIDs A, B, and C, where A and C have been applied, but B has not. Upon recovering from a crash, the secondary must find a way to apply B, but not C.
 
 Here is what we do:
  - On all machines, primary and secondaries, each GTID will have a boolean byte, call it the "Applied" variable for a GTID, stored in the opLog to state whether that GTID has been applied to collections or not. 
@@ -150,9 +154,15 @@ Here is what we do:
 
 This is how we get the secondary back up and running after a crash.
 
-## Important stuff
-WE WILL NOT BE IDEMPOTENT.
 
 ## Miscellaneous stuff
  - opLog is a capped collection, so they automatically keep it a certain size
  - fileops is tricky with point in time recovery and with creating a slave
+ - Modes a machine can be in:
+  - running primary. Self explanatory
+  - running secondary. This means that it was running as a secondary, and that the minimum uncommitted GTID is the end of the opLog
+  - synchronizing secondary. This means that the minumum uncommitted GTID may not be the end of the opLog, and that there may be gaps at the end of your opLog.
+  - Recovering primary. This was a primary that went down, and lost its status due to failover. Needs to find a way to get back as a running secondary.
+ - Random idea that complicates some things possibly:
+  - On a secondary, GTIDs don't need to be added to the opLog in order, they can be added in parallel? Probably not much to gain here because the bulk of the work ought to be in applying it to collections.
+ - Possible optimization: find a way to do operations on a secondary in bulk. Don't apply just one GTID to the opLog per transaction, apply a bunch. Don't apply just one GTID to collections, apply a bunch. Make the relative cost of creating and destroying transactions cheaper.
