@@ -44,20 +44,20 @@ Here are some nice design properties that they have:
  - Upon coming up from a crash, there are no gaps in their opLog. If A comes before B before the crash, and B survives the crash, then A also survived the crash.
  - Because they are not transactional, MongoDB does not get screwed by a large update statement the way that MySQL does with row based replication. Yes, much data is written to the opLog, but because they write it as they do the work, there is not a large stall at the end of the transaction to replicate all of the data the way there is with MySQL.
 
-### Creating a slave
+### Creating a secondary
 
-At a high level, here is how a slave is created:
+At a high level, here is how a secondary is created:
  - the position in the opLog is recorded
  - They iterate over the opLog and all collections, copying them.
  - When the copying to the secondary is complete, they replicate from the primary starting at the recorded position
 
-Here is where the existing replication algorithm depends on the idempotency of applying opLog data to slaves. Because MongoDB is not transactional, the state of the copied collections is not a snapshot from the time the position in the opLog was recorded. The state of each collection is undefined. However, if playing their opLog is idempotent, then they can start at the recorded position, catch up with the primary, and be assured that their secondary is in sync with their primary.
+Here is where the existing replication algorithm depends on the idempotency of applying opLog data to secondaries. Because MongoDB is not transactional, the state of the copied collections is not a snapshot from the time the position in the opLog was recorded. The state of each collection is undefined. However, if playing their opLog is idempotent, then they can start at the recorded position, catch up with the primary, and be assured that their secondary is in sync with their primary.
 
 The requirement of idempotency has caused them issues and has been difficult to get right.
 
 ### Failover (recovering from crash)
 
-I am not sure what happens when a secondary fails, but I imagine it is brought back up and is caught up with the master. Because the secondary is guaranteed to be behind the master, this seems straightforward.
+I am not sure what happens when a secondary fails, but I imagine it is brought back up and is caught up with the primary. Because the secondary is guaranteed to be behind the primary, this seems straightforward.
 
 Where things get interesting is if the primary goes down. In this case, a secondary must step up and become primary.
 
@@ -80,10 +80,10 @@ MongoDB claims that the primary coming up and having invalid data like this is a
 ## TokuMon Replication Design
 
 There are four big challenges that we need to address:
- - running replication on the primary with our own opLog. This involves writing data to the opLog that reflects the state of collections and sending it over to the slave
+ - running replication on the primary with our own opLog. This involves writing data to the opLog that reflects the state of collections and sending it over to the secondary.
  - creating a secondary from a primary and getting the secondary up and running
  - handling crashes, both on the primary and on the secondary. If the primary crashes, we must handle automatic failover to the secondary
- - having the slave run in parallel. This item may not be immedietely necessary given how awesome fractal trees are, but because MySQL 5.6 and MongoDB already have this, our not having this may look bad.
+ - having the secondary run in parallel. This item may not be immedietely necessary given how awesome fractal trees are, but because MySQL 5.6 and MongoDB already have this, our not having this may look bad.
 
 Here are our high level design goals:
  - to be as parallel as possible, with as little mutex contention as possible
@@ -107,11 +107,11 @@ To replicate data to secondaries, the primary follows these simple rules:
  - only committed data is replicated
  - all data is replicated to secondaries in increasing GTID order. We never "go backwards" in the opLog to replicate data. As an example, suppose GTID 'A' < GTID 'B' < GTID 'C'. If A and C have committed, but B has not, then only A may be replicated. C cannot be replicated, because B has yet to commit and be replicated. Once B has committed and replicated, then C may be replicated.
 
-Here is how we do this. At all times, the GTID manager maintains the minimum GTID that has yet to commit. Slaves may replicate up to but not including this GTID. Whenever the minimum GTID yet to commit changes, slaves are somehow signaled to replicate more data. So, if a large transaction is the minimum GTID yet to commit for a long time, replication lag may occur.
+Here is how we do this. At all times, the GTID manager maintains the minimum GTID that has yet to commit. Secondaries may replicate up to but not including this GTID. Whenever the minimum GTID yet to commit changes, secondaries are somehow signaled to replicate more data. So, if a large transaction is the minimum GTID yet to commit for a long time, replication lag may occur.
 
 Note that this above rule is slightly tweaked when discussing crash safety and automatic failover, but the basic idea is the same.
 
-Let's discuss the benefits and drawbacks of this system. The big benefit is transactions can write to the oplog in parallel. The only serialized piece (at the TokuMon layer) is the GTID generation. The drawback is that large transactions may suck. They cause replication lag, because a large transaction will cause many writes to the opLog stalling slaves from receiving data. Because replication is row-based, large transactions cause lots of bandwidth and disk usage. MongoDB does not have the lag issue, because they are not transactional. They write to and replicate data as it is written to the opLog, not waiting for any transaction or statement to complete. Large transactions behave better than binary logging in MySQL in this way. On the primary, a large transaction will not stall other transactions by blocking access to the opLog, whereas in MySQL, a large transaction will block access to the binary log.
+Let's discuss the benefits and drawbacks of this system. The big benefit is transactions can write to the oplog in parallel. The only serialized piece (at the TokuMon layer) is the GTID generation. The drawback is that large transactions may suck. They cause replication lag, because a large transaction will cause many writes to the opLog stalling secondaries from receiving data. Because replication is row-based, large transactions cause lots of bandwidth and disk usage. MongoDB does not have the lag issue, because they are not transactional. They write to and replicate data as it is written to the opLog, not waiting for any transaction or statement to complete. Large transactions behave better than binary logging in MySQL in this way. On the primary, a large transaction will not stall other transactions by blocking access to the opLog, whereas in MySQL, a large transaction will block access to the binary log.
 
 ### Creating Secondaries
 
@@ -131,14 +131,24 @@ Now suppose we are not using hot backup. Here is an alternative algorithm:
 
 ### Running Secondaries
 
-For this section, let's presume that slaves MAY do work in parallel, but we will not discuss how. The goal for this section is to discuss the protocol of receiving data from the primary ensuring crash safety. Note that failover is not an issue here yet. Failover is the act of recovering from a primary going down.
+For this section, let's presume that secondaries MAY do work in parallel, but we will not discuss how. The goal for this section is to discuss the protocol of receiving data from the primary ensuring crash safety. Note that failover is not an issue here yet. Failover is the act of recovering from a primary going down.
 
 Here is how a secondary works:
  - one thread gets a GTID and data from the primary and transactionally writes it to the opLog.
  - when the transaction commits, the data is now considered to be on secondary, and any secondary write concern that the primary may have with respect to that GTID
  - another thread notices added GTIDs and spawns threads to apply them to collections. By some algorithm, assume some GTIDs may be applied to collections in parallel. This implies that GTIDs may be committed to collections out of order.
 
-Now let's discuss what happens when a secondary crashes.
+Now let's discuss what happens when a secondary crashes. Because GTIDs are added to the secondary's opLog in order, the secondary knows the end of the opLog is the position where the primary must start replicating. Because the application of GTIDs to collections may happen out of order, there is not a defined location in the opLog where entries before that position have been applied to collections and entries after that position have not been applied. Here is a familiar example. The secondary's opLog has GTIDs A, B, and C, where A and C have been applied, but B has not. Upon recovering from a crash, the secondary must find a way to apply B, but not C.
+
+Here is what we do:
+ - On all machines, primary and secondaries, each GTID will have a boolean byte, call it the "Applied" variable for a GTID, stored in the opLog to state whether that GTID has been applied to collections or not. 
+ - On a primary, when adding data to the opLog for a GTID's Applied value is set to true as part of the transaction doing the work.
+ - On a secondary, the transaction adding the replication data for a GTID will set the value to false as part of that transaction
+ - When a secondary has a transaction apply the GTID to the collections, that transaction will also change the GTID's applied value in the opLog from false to true.
+ - On a background thread, once every short period of time (e.g. 1 second), the replInfo dictionary will be updated with the minimum unapplied GTID, that will be maintained in memory.
+ - Upon recovering from a crash, we read a conservative value for minimum unapplied GTID. Starting from that value, we read forward in the opLog, and for each GTID, if its applied value is false, we apply it, if it is true, we don't apply it.
+
+This is how we get the secondary back up and running after a crash.
 
 ## Important stuff
 WE WILL NOT BE IDEMPOTENT.
