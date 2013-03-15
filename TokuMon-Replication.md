@@ -113,6 +113,33 @@ Note that this above rule is slightly tweaked when discussing crash safety and a
 
 Let's discuss the benefits and drawbacks of this system. The big benefit is transactions can write to the oplog in parallel. The only serialized piece (at the TokuMon layer) is the GTID generation. The drawback is that large transactions may suck. They cause replication lag, because a large transaction will cause many writes to the opLog stalling slaves from receiving data. Because replication is row-based, large transactions cause lots of bandwidth and disk usage. MongoDB does not have the lag issue, because they are not transactional. They write to and replicate data as it is written to the opLog, not waiting for any transaction or statement to complete. Large transactions behave better than binary logging in MySQL in this way. On the primary, a large transaction will not stall other transactions by blocking access to the opLog, whereas in MySQL, a large transaction will block access to the binary log.
 
+### Creating Secondaries
+
+Because applying our opLog will not be idempotent, we cannot rely on the same algorithm that MongoDB uses. So what are our options. Let's start first with an enterprise feature, using a hot backup of a primary (or possibly another secondary) to create a secondary. For simplicity, let's assume the machine we backup is the primary.
+
+Suppose the primary opLog has GTIDs A, B, and C, and we take a hot backup of the primary. Suppose the backup has A and C committed, but not B. When the backup is started, its opLog will contain A and C, but have no record of B. For this backup to be a valid secondary, we need a way to tell the primary to start replicating at a point that ensures we pick up B. We cannot tell the primary to start replicating at C, because then B is missed. So we need to tell the primary to start replicating from a point where it is known the backup has all GTID's prior to that point applied. The point does not need to be optimal, as the backup can filter out and not apply GTIDs that have already been applied (e.g. A or C in the case above).
+
+Here is how we select that point. On a background thread on the primary, once every short period of time (1 second, half a second, whatever), the primary writes the minimum uncommitted GTID to a TokuDB dictionary, call it the replInfo dictionary (or perhaps collection). The replInfo dictionary is guaranteed to be picked up by the backup. The backup then uses this dictionary to determine the point which replication should start. This point in time will be a little behind optimal, but if the period is short enough, it should be at most seconds behind. If we are taking a hot backup of a secondary, the same algorithm applies, as the secondary will also have a minimum uncommitted GTID. Just note that this is the minimum uncommitted GTID applied to the opLog, NOT applied to collections (on secondaries, data is replicated and committed to the opLog first, then later is applied to collections).
+
+With this data, making a hot backup be a secondary seems simple. Just take the hot backup, plug it in as a secondary, and start replication from this recorded point.
+
+Now suppose we are not using hot backup. Here is an alternative algorithm:
+ - Make a snapshot transaction on the primary.
+ - grab lock tree locks on metadata dictionaries to ensure collections cannot be modified, as adding/dropping collections/indexes may cause issues. TokuDB fileops is not MVCC. If there is a race condition between these first two steps, I am sure something can be done to address it. We won't speculate on that here.
+ - Copy the opLog, replInfo dictionary, and all collections over to the secondary
+ - use the replInfo dictionary to determine where to start replication, as this snapshot will have the same issues that the hot backup has.
+
+### Running Secondaries
+
+For this section, let's not presume that slaves MAY do work in parallel, but we will not discuss how. The goal for this section is to discuss the protocol of receiving data from the primary ensuring crash safety. Note that failover is not an issue here yet. Failover is the act of recovering from a primary going down.
+
+Here is how a secondary works:
+ - one thread gets a GTID and data from the primary and transactionally writes it to the opLog.
+ - when the transaction commits, the data is now considered to be on secondary, and any secondary write concern that the primary may have with respect to that GTID
+ - another thread notices added GTIDs and spawns threads to apply them to collections. By some algorithm, assume some GTIDs may be applied to collections in parallel. This implies that GTIDs may be committed to collections out of order.
+
+Now let's discuss what happens when a secondary crashes.
+
 ## Important stuff
 WE WILL NOT BE IDEMPOTENT.
 
