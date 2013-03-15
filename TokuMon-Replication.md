@@ -131,7 +131,7 @@ Now suppose we are not using hot backup. Here is an alternative algorithm:
 
 ### Running Secondaries
 
-For this section, let's not presume that slaves MAY do work in parallel, but we will not discuss how. The goal for this section is to discuss the protocol of receiving data from the primary ensuring crash safety. Note that failover is not an issue here yet. Failover is the act of recovering from a primary going down.
+For this section, let's presume that slaves MAY do work in parallel, but we will not discuss how. The goal for this section is to discuss the protocol of receiving data from the primary ensuring crash safety. Note that failover is not an issue here yet. Failover is the act of recovering from a primary going down.
 
 Here is how a secondary works:
  - one thread gets a GTID and data from the primary and transactionally writes it to the opLog.
