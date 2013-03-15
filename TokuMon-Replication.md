@@ -174,7 +174,17 @@ For simplicity of an initial design, let's say that if a primary goes down, then
 
 Once a new primary has been selected, that primary must bring its collections fully up to date with its opLog. Then, the new primary may accept writes.
 
-Now let's address another question: what happens with the old primary that crashed? Can it be re-integrated into the replica set as a secondary? 
+Now let's address another question: what happens with the old primary that crashed? How can it be re-integrated into the replica set as a secondary?
+
+The answer depends on the state of the data in the old primary after recovering from a crash. When a primary fails over to a secondary, some data that was committed on the primary may have never made it to the secondary that was promoted. If none of that data persists on the old primary after recovery, then the old primary can seamlessly step in as a secondary. However, if any of that data is on the old primary, then the primary must rollback that data before it can step in as a secondary, to put itself in sync with the new primary.
+
+Here is where we may have an enterprise feature: point in time recovery. If we can identify a spot in the old primary's opLog to rollback to, then with point in time recovery, we play the opLog backwards, deleting elements from the opLog while reversing the operations it has stored, until we get to a point in the opLog where the old primary can be integrated as a secondary. More details for point in time recovery are in a section below.
+
+Another challenge we have is being able to identify the point in the old primary's opLog we need to rollback to, or to verify whether rollback is necessary.
+
+Here is how we address this challenge. Define the GTID to be two 8 byte integers, (primarySeqNumber, GTSeqNumber). The primarySeqNumber changes ONLY when the primary changes. This includes restarts of the primary, or switching to another machine via failover. The GTSeqNumber increases with each transaction. So, if we see GTIDs of (10, 100), (10, 101), (10, 102), (11, 0), (11, 1), (11, 2) ... where (10) and (11) are the only values for (primarySeqNumber), we know there was a failover or restart between (10, 101) and (11, 0). The idea is that no GTID in the system will ever be assigned twice.
+
+Taking an old primary, we can examine the GTIDs at the end of its opLog, and scan backwards from the minumum uncommitted GTID saved in replInfo until we find one that shows up in both the old primary and new primary. Once we find the greatest GTID that shows up in the old primary and the new primary, we have found our point in time where we must rollback to. Once we rollback to this point in time, we can integrate the old primary as a slave.
 
 ## Miscellaneous stuff
  - opLog is a capped collection, so they automatically keep it a certain size
