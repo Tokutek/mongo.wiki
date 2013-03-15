@@ -114,7 +114,7 @@ Note that this above rule is slightly tweaked when discussing crash safety and a
 Let's discuss the benefits and drawbacks of this system. The big benefit is transactions can write to the oplog in parallel. The only serialized piece (at the TokuMon layer) is the GTID generation. The drawback is that large transactions may suck. They cause replication lag, because a large transaction will cause many writes to the opLog stalling slaves from receiving data. Because replication is row-based, large transactions cause lots of bandwidth and disk usage. MongoDB does not have the lag issue, because they are not transactional. They write to and replicate data as it is written to the opLog, not waiting for any transaction or statement to complete. Large transactions behave better than binary logging in MySQL in this way. On the primary, a large transaction will not stall other transactions by blocking access to the opLog, whereas in MySQL, a large transaction will block access to the binary log.
 
 ## Important stuff
-WE ARE NOT IDEMPOTENT.
+WE WILL NOT BE IDEMPOTENT.
 
 ## Miscellaneous stuff
  - opLog is a capped collection, so they automatically keep it a certain size
