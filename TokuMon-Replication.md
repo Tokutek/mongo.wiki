@@ -192,6 +192,14 @@ Here is how we address this challenge. Define the GTID to be two 8 byte integers
 
 Taking an old primary, we can examine the GTIDs at the end of its opLog, and scan backwards from the minumum uncommitted GTID saved in replInfo until we find one that shows up in both the old primary and new primary. Once we find the greatest GTID that shows up in the old primary and the new primary, we have found our point in time where we must rollback to. Once we rollback to this point in time, we can integrate the old primary as a slave.
 
+### Parallel Secondaries, Applying the OpLog
+
+MySQL 5.6 introduced parallel slave replication. MongoDB also has threads running replication on parallel on secondaries. We need to do something. As of now, this is an open problem. Here are some interesting links where MariaDB's Kristian Nielsen analyzes in some places:
+ - https://lists.launchpad.net/maria-developers/msg04837.html <-- argument for making the master give information on how parallel an item can be
+ - https://mariadb.atlassian.net/browse/MDEV-26 <-- MariaDB GTID design
+
+I (Zardosht) will do more research and fill this piece with more information.
+
 ## Miscellaneous stuff
  - opLog is a capped collection, so they automatically keep it a certain size
  - fileops is tricky with point in time recovery and with creating a slave
