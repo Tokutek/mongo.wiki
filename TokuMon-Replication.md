@@ -154,6 +154,27 @@ Here is what we do:
 
 This is how we get the secondary back up and running after a crash.
 
+### Failover/Primary crashing
+
+Suppose the primary crashes. There are two possible options, both of which I think are valid for the user to want:
+ - The primary goes through crash recovery and comes back as the primary
+ - Automatic failover happens and an existing secondary becomes the new primary
+
+Let's discuss the first option, which is simpler. If the user wants to wait for the primary to undergo recovery and come back as the primary, then we must ensure that the recovered primary is still ahead of all secondaries. There cannot be a secondary that contains data that the primary failed to recover, otherwise we are inconsistent. To ensure this, we must make the conditions under which a GTID may be replicated stricter than we had above. Above, we stated that a GTID may be replicated from the primary to a secondary if we are sure that all prior GTIDs have committed and have been replicated. We now need to add another condition: that the recovery log has been fsynced to disk to ensure that should the primary crash, this GTID will be recovered. This is not hard.
+
+Here is how we ensure all replicated GTIDs have been synced to disk and will survive a crash. We tweak the algorithm mentioned in "replication on the primary". Instead of allowing all GTID's up to the minimum uncommitted GTID to be replicated, we allow all GTID's up to the minimum uncommitted GTID before the last call to log_flush to be committed. That is, if we are flushing logs on a period, then before we do so, we record the minimum uncommitted GTID, and after the call to log_flush, this recorded value is the new eligible maximum for replicated GTIDs.
+
+Now let's discuss the second case.
+
+We have two types of secondary indexes:
+ - Running Secondary: This machine was successfully running as a secondary and there are no gaps of missing GTID's in its opLog.
+ - Synchronizing Secondary: This machine was in the process of synching with the primary, because it was newly created, and may have gaps of missing GTIDs in its opLog.
+
+For simplicity of an initial design, let's say that if a primary goes down, then any synchronizing secondary is unrecoverable and cannot be integrated into the replica set. Those machines are lost and must be rebuilt (or resynced) from scratch. So, now we are dealing with a simpler problem. Given a number of running secondaries, how do we elect a new primary? As follows. We elect the secondary that has the largest committed GTID. That secondary is the furthest ahead, so that secondary becomes the new primary. If there is a tie, then the tie is broken based on user settings, which are uninteresting here. If the secondary that is furthest ahead is deemed ineligible by the user to become the new primary (the reason does not matter, user says so), then some eligible secondary is connected to this ineligible secondary and is caught up to match the ineligible secondary. The eligible and caught up secondary then becomes the new primary.
+
+Once a new primary has been selected, that primary must bring its collections fully up to date with its opLog. Then, the new primary may accept writes.
+
+Now let's address another question: what happens with the old primary that crashed? Can it be re-integrated into the replica set as a secondary? 
 
 ## Miscellaneous stuff
  - opLog is a capped collection, so they automatically keep it a certain size
