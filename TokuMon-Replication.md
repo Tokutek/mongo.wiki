@@ -1,5 +1,3 @@
-THIS WIKI IS NOT COMPLETE 
-
 This document describes the user experience and behavior of replication in TokuMon.
 
 # TokuMon Replication
@@ -96,10 +94,13 @@ Let's start digging into each of these items.
 For the purposes of this section, let's disregard how we get a secondary initially sycned up with a primary, and just assume that it is possible.
 
 Arguably the biggest difference between TokuMon and MongoDB is that TokuMon is transactional. Individual statements are atomic. The opLog must reflect that. So, if a statement does 100 updates successfully, then all 100 should show up in the opLog, and if the statement fails, then none of them should end up in the opLog. Here is what we do:
- - as a transaction does work, all operations are logged in a buffer local to the transaction. If the buffer gets too big, then its contents will spill onto disk so we don't overuse memory.
+ - as a transaction does work, all operations are logged in a buffer local to the transaction. If the buffer gets too big, then its contents will spill into another dictionary, call it the localOpRef (for local operations reference) dictionary, so we don't overuse memory.
  - When the transaction is ready to commit, the transaction gets a global transaction ID (GTID) from a GTID Manager. GTID's are handed out in increasing order. This GTID will identify this transaction on all machines in the replica set, now and forever.
  - The key in the oplog dictionary is prefixed by the GTID.
- - The transaction proceeds to write to the opLog all operations performed within that transaction, that is now associated to the assigned GTID. Note that all operations for a transactions are contiguous in the opLog. If the amount of data to write into the opLog is really large (thereby causing data to spill to disk while the transaction is running), then the insertions into the opLog are broken up in multiple insertions.
+ - The transaction proceeds to write to the opLog all operations performed within that transaction, that is now associated to the assigned GTID. The writing is done as follows:
+  - If the transaction's buffer spilled into the localOpRef dictionary, then the remaining opLog information is written to the localOpRef dictionary, and a reference to the localOpRef is stored in the opLog. This is done so not a lot of time is wasted reading information from the localOpRef and copying to the opLog.
+  - If the transaction's buffer did not spill, then the opLog information is written directly to the opLog.
+ - Note that all operations for a transactions are logically contiguous in the opLog.
  - The transaction commits, thereby committing the data in the oplog and in the system.
  - After commit, the transaction notifies the GTID manager that this GTID has committed
 
@@ -111,7 +112,7 @@ Here is how we do this. At all times, the GTID manager maintains the minimum GTI
 
 Note that this above rule is slightly tweaked when discussing crash safety and automatic failover, but the basic idea is the same.
 
-Let's discuss the benefits and drawbacks of this system. The big benefit is transactions can write to the oplog in parallel. The only serialized piece (at the TokuMon layer) is the GTID generation. The drawback is that large transactions may suck. They cause replication lag, because a large transaction will cause many writes to the opLog stalling secondaries from receiving data. Because replication is row-based, large transactions cause lots of bandwidth and disk usage. MongoDB does not have the lag issue, because they are not transactional. They write to and replicate data as it is written to the opLog, not waiting for any transaction or statement to complete. Large transactions behave better than binary logging in MySQL in this way. On the primary, a large transaction will not stall other transactions by blocking access to the opLog, whereas in MySQL, a large transaction will block access to the binary log.
+Let's discuss the benefits and drawbacks of this system. The big benefit is transactions can write to the oplog in parallel. The only serialized piece (at the TokuMon layer) is the GTID generation. The drawback is that large transactions may suck. They cause replication lag, because a large transaction will cause a lot of data to be transferred after commit, and because currently the commit of a TokuDB transaction that does a lot of work takes a long time. Because replication is row-based, large transactions cause lots of bandwidth and disk usage. In the future, if necessary, we shift a bunch of the work done at the TokuDB layer onto background threads to reduce latency. MongoDB does not have the lag issue, because they are not transactional. They write to and replicate data as it is written to the opLog, not waiting for any transaction or statement to complete. Large transactions behave better than binary logging in MySQL in this way. On the primary, a large transaction will not stall other transactions by blocking access to the opLog, whereas in MySQL, a large transaction will block access to the binary log.
 
 ### Creating Secondaries
 
@@ -191,7 +192,7 @@ Now let's address another question: what happens with the old primary that crash
 
 The answer depends on the state of the data in the old primary after recovering from a crash. When a primary fails over to a secondary, some data that was committed on the primary may have never made it to the secondary that was promoted. If none of that data persists on the old primary after recovery, then the old primary can seamlessly step in as a secondary. However, if any of that data is on the old primary, then the primary must rollback that data before it can step in as a secondary, to put itself in sync with the new primary.
 
-Here is where we may have an enterprise feature: point in time recovery. If we can identify a spot in the old primary's opLog to rollback to, then with point in time recovery, we play the opLog backwards, deleting elements from the opLog while reversing the operations it has stored, until we get to a point in the opLog where the old primary can be integrated as a secondary. More details for point in time recovery are in a section below.
+Here is where we may have an enterprise feature: point in time recovery. If we can identify a spot in the old primary's opLog to rollback to, then with point in time recovery, we play the opLog backwards, deleting elements from the opLog while reversing the operations it has stored, until we get to a point in the opLog where the old primary can be integrated as a secondary. 
 
 Another challenge we have is being able to identify the point in the old primary's opLog we need to rollback to, or to verify whether rollback is necessary.
 
@@ -207,14 +208,19 @@ MySQL 5.6 introduced parallel slave replication. MongoDB also has threads runnin
 
 I (Zardosht) will do more research and fill this piece with more information.
 
-## Miscellaneous stuff
+## Point in Time Recovery (has important implications)
+
+With the design above, here is a proposal for an enterprise feature: point in time recovery. With point in time recovery, via a tool we write, a user can specify a location in the opLog to revert to. The reverting can either delete opLog entries while going backwards, or can add entries to the opLog that are the inverse of previous operations. This feature does not exist in MySQL without the existence of a backup. In MySQL, one can only take a backup and recover to a point in time going forward from the backup. This proposed feature does not require a backup.
+
+For such a feature to work, we have the following restrictions:
+ - any operation that is stored in the opLog must be applyable and reversable. If the operation is not reversable (e.g., logging a delete with just its primary key and not the full row), then point in time recovery will not work.
+ - no deleting of files may show up in the oplog, because we don't have the ability to reverse a deleted file.
+
+An open question is whether tools to examine the opLog can/should be enterprise.
+
+## Random Miscellaneous Notes for Zardosht
  - opLog is a capped collection, so they automatically keep it a certain size
  - fileops is tricky with point in time recovery and with creating a slave
- - Modes a machine can be in:
-  - running primary. Self explanatory
-  - running secondary. This means that it was running as a secondary, and that the minimum uncommitted GTID is the end of the opLog
-  - synchronizing secondary. This means that the minumum uncommitted GTID may not be the end of the opLog, and that there may be gaps at the end of your opLog.
-  - Recovering primary. This was a primary that went down, and lost its status due to failover. Needs to find a way to get back as a running secondary.
  - Random idea that complicates some things possibly:
   - On a secondary, GTIDs don't need to be added to the opLog in order, they can be added in parallel? Probably not much to gain here because the bulk of the work ought to be in applying it to collections.
  - Possible optimization: find a way to do operations on a secondary in bulk. Don't apply just one GTID to the opLog per transaction, apply a bunch. Don't apply just one GTID to collections, apply a bunch. Make the relative cost of creating and destroying transactions cheaper.
