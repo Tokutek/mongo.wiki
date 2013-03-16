@@ -138,6 +138,13 @@ Here is how a secondary works:
  - when the transaction commits, the data is now considered to be on secondary, and any secondary write concern that the primary may have with respect to that GTID
  - another thread notices added GTIDs and spawns threads to apply them to collections. By some algorithm, assume some GTIDs may be applied to collections in parallel. This implies that GTIDs may be committed to collections out of order.
 
+Because clients can only do read queries on secondaries, there are several optimizations we can perform on slaves for writes:
+ - we can bypass the lock tree
+ - we can skip uniqueness checks, because the primary will have already verified uniqueness
+ - no opLog operation should require a query like updates do in MySQL replication, because the opLog should contain all necessary data to apply the operation without a query.
+
+In summary, applying writes on slaves should be very fast.
+
 Now let's discuss what happens when a secondary crashes. 
 
 Because GTIDs are added to the secondary's opLog in order, the secondary knows the end of the opLog is the position where the primary must start replicating. Hence, we know the minimum uncommitted GTID is the end of the opLog, and that there are no gaps in the opLog that must be filled by the primary.
