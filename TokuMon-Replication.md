@@ -219,6 +219,14 @@ For such a feature to work, we have the following restrictions:
 An open question is whether tools to examine the opLog can/should be enterprise.
 
 ## Random Miscellaneous Notes for Zardosht
+
+### Performance thoughts
+ - when inserting into opLog on primary, we don't need the lock tree, we can use DB_PRELOCKED_WRITE
+ - if opLog overhead is high, John did some work to make serial insertions fast on a branch somewhere where we automatically pin the leaf node and don't descend down the tree, perhaps we can resurrect it if necessary
+
+### Other thoughts
+ - We need a way to trim the opLog, something simple, does not need to be fancy
+ - No idea how to potentially do something like MySQL multi-master replication or master-master replication
  - opLog is a capped collection, so they automatically keep it a certain size
  - fileops is tricky with point in time recovery and with creating a slave
  - Random idea that complicates some things possibly:
