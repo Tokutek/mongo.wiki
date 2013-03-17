@@ -225,6 +225,7 @@ An open question is whether tools to examine the opLog can/should be enterprise.
  - if opLog overhead is high, John did some work to make serial insertions fast on a branch somewhere where we automatically pin the leaf node and don't descend down the tree, perhaps we can resurrect it if necessary
 
 ### Other thoughts
+ - Will there be any user experience issues given how different the oplog is? Do users implement poor-man triggers with the opLog today? What else do they do with the opLog?
  - We need a way to trim the opLog, something simple, does not need to be fancy
  - No idea how to potentially do something like MySQL multi-master replication or master-master replication
  - opLog is a capped collection, so they automatically keep it a certain size
