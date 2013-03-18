@@ -69,11 +69,12 @@ When the primary goes down, all secondaries have data up to some position in the
 
 The new primary finishes applying all the data in its opLog to its collections, and then work can resume.
 
-Now what happens to the old failed primary? Note that the secondary that became the new primary may have lost some data that the primary had. So the old primary may not be able to just stick it self as a secondary, because some of its data may not be on the new primary. What MongoDB does in this case is an open question as of now, but I believe the user has two options:
- - rebuild the primary from scratch
- - try to manually rollback information to bring it in a state that the secondary can use.
+Now what happens to the old failed primary? Note that the secondary that became the new primary may have lost some data that the primary had. So the old primary may not be able to just stick it self as a secondary, because some of its data may not be on the new primary. Here is what MongoDB does, according to an email from a 10Gen employee, Chad Tindel:
 
-MongoDB claims that the primary coming up and having invalid data like this is a rare scenario.
+There are many subtleties in this process, but for a high-level overview:
+ - Suppose that A has decided to initiate a rollback.  First, it finds the common point at which its oplog and B's oplog diverge (using oplog entry hashes, "h").  Call this point t0.  A now needs to roll back all of the operations in A's oplog later than t0.  It iterates through these oplog entries to identify the complete set of documents that would be affected by the rollback.  Then, it queries B for this complete set of documents in their *current* state (suppose the time now is t1), and saves them in their appropriate collections.  It then applies B's oplog entries as normal from t0 to t1.  Once it has completed applying these, it considers itself as having a consistent view of the data.
+
+Note that this design relies on idempotency. MongoDB claims that the primary coming up and having invalid data like this is a rare scenario.
 
 ## TokuMon Replication Design
 
@@ -192,7 +193,7 @@ Now let's address another question: what happens with the old primary that crash
 
 The answer depends on the state of the data in the old primary after recovering from a crash. When a primary fails over to a secondary, some data that was committed on the primary may have never made it to the secondary that was promoted. If none of that data persists on the old primary after recovery, then the old primary can seamlessly step in as a secondary. However, if any of that data is on the old primary, then the primary must rollback that data before it can step in as a secondary, to put itself in sync with the new primary.
 
-Here is where we may have an enterprise feature: point in time recovery. If we can identify a spot in the old primary's opLog to rollback to, then with point in time recovery, we play the opLog backwards, deleting elements from the opLog while reversing the operations it has stored, until we get to a point in the opLog where the old primary can be integrated as a secondary. 
+Here is where we may have an enterprise feature: point in time recovery. If we can identify a spot in the old primary's opLog to rollback to, then with point in time recovery, we play the opLog backwards, deleting elements from the opLog while reversing the operations it has stored, until we get to a point in the opLog where the old primary can be integrated as a secondary. Although, given the fact that MongoDB has some rollback, maybe this is not an enterprise feature.
 
 Another challenge we have is being able to identify the point in the old primary's opLog we need to rollback to, or to verify whether rollback is necessary.
 
