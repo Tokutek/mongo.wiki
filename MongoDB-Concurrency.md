@@ -24,6 +24,25 @@ MongoDB allows concurrent insertions and queries in different databases
 MongoDB does not allow concurrent queries with dropping the collection
 * Query database(a).collection(b) blocks database(a).collection(b).drop
 
+# Locking examples
+Inserts
+* Grab a write lock on the database
+  * Find the rwlock associated with the database name in the dblocks map
+  * Grab a write lock on database's rwlock
+  * Grab a little write lock on the qlock
+
+Insert to a non-existent collection
+* TODO
+
+Queries
+* Grab a read lock on the database
+  * Find the rwlock associated with the database name in the dblocks map
+  * Grab a read lock on the database's rwlock
+  * Grab a little read lock on the qlock
+
+Query a non-existent collection
+* TODO
+
 # Locking mechanism
 What is the dblocks map?
 The dblocks map is a map from database name to a reader writer lock.
@@ -33,17 +52,3 @@ How is the dblocks map used?
 What is the qlock?
 
 How is the qlock used?
-
-# Locking examples
-Inserts
-* Find the rwlock associated with the database name in the dblocks map
-* Grab a write lock on database's rwlock
-* Grab a little write lock on the qlock
-
-Queries
-* Find the rwlock associated with the database name in the dblocks map
-* Grab a read lock on the database's rwlock
-* Grab a little read lock on the qlock
-
-
-
