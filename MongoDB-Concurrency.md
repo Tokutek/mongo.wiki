@@ -1,4 +1,4 @@
-This wiki describes the concurrency seen by MongoDB applications.
+This wiki describes the concurrency seen by MongoDB applications and how it is implemented.
 
 # Observed concurrency 
 MongoDB allows concurrent queries on any collection in any database
@@ -25,6 +25,14 @@ MongoDB does not allow concurrent queries with dropping the collection
 * Query database(a).collection(b) blocks database(a).collection(b).drop
 
 # Locking mechanism
+What is the dblocks map?
+The dblocks map is a map from database name to a reader writer lock.
+
+How is the dblocks map used?
+
+What is the qlock?
+
+How is the qlock used?
 
 # Locking examples
 Inserts
@@ -35,7 +43,7 @@ Inserts
 Queries
 * Find the rwlock associated with the database name in the dblocks map
 * Grab a read lock on the database's rwlock
-* TODO
+* Grab a little read lock on the qlock
 
 
 
