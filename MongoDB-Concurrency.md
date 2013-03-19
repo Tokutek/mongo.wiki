@@ -30,9 +30,20 @@ Inserts
   * Find the rwlock associated with the database name in the dblocks map
   * Grab a write lock on database's rwlock
   * Grab a little write lock on the qlock
+* Begin txn
+* Lookup the name space details
+* Insert the documents into the collection
+* Commit txn
+* Release write lock
 
 Insert to a non-existent collection
-* TODO
+* Grab a write lock on the database
+* Begin txn
+* Lookup the name space details
+* Create new name space details
+* Insert the documents into the collection
+* Commit txn
+* Release write lock
 
 Queries
 * Grab a read lock on the database
