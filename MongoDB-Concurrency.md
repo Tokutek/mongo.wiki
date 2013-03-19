@@ -1,4 +1,4 @@
-This wiki describes the operational concurrency seen by MongoDB applications within each node.
+This wiki describes the concurrency seen by MongoDB applications.
 
 MongoDB allows concurrent queries on any collection in any database.
 * Query database(a).collection(*) || Query database(a).collection(*)
@@ -9,6 +9,16 @@ MongoDB does not allow concurrent insertions to the same database.
 
 MongoDB does allow concurrent insertions to different databases.
 * Insert database(a).collection(*) || Insert database(b).collection(*), a != b
+
+MongoDB queries block insertions to the same database
+ * Query database(a).collection(*) blocks Insert database(a).collection(*)
+
+MongoDB insertions block queries in the same database
+ * Insert database(a).collection(*) blocks Query database(a).collection(*)
+
+MongoDB allows concurrent insertions and queries in different databases
+ * Insert database(a).collection(*) || Query database(b).collection(*), a != b
+ * Query database(a).collection(*) || Insert database(b).collection(*), a != b
 
 MongoDB does not allow concurrent queries with dropping the collection.
 * Query database(a).collection(b) blocks database(a).collection(b).drop
