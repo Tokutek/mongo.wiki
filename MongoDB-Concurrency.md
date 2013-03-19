@@ -25,22 +25,15 @@ MongoDB does not allow concurrent queries with dropping the collection
 * Query database(a).collection(b) blocks database(a).collection(b).drop
 
 # Locking examples
-Inserts
+Insert
 * Grab a write lock on the database
   * Find the rwlock associated with the database name in the dblocks map
   * Grab a write lock on database's rwlock
   * Grab a little write lock on the qlock
 * Begin txn
 * Lookup the name space details
-* Insert the documents into the collection
-* Commit txn
-* Release write lock
-
-Insert to a non-existent collection
-* Grab a write lock on the database
-* Begin txn
-* Lookup the name space details
-* Create new name space details
+* If no name space details
+  * Create new name space details.  This is implicit collection creation.
 * Insert the documents into the collection
 * Commit txn
 * Release write lock
@@ -50,9 +43,10 @@ Queries
   * Find the rwlock associated with the database name in the dblocks map
   * Grab a read lock on the database's rwlock
   * Grab a little read lock on the qlock
-
-Query a non-existent collection
-* TODO
+* Begin txn
+* Query the collection
+* Commit txn
+* Release the read lock
 
 # Locking mechanism
 What is the dblocks map?
