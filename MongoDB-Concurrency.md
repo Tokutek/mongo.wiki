@@ -24,7 +24,7 @@ MongoDB allows concurrent insertions and queries in different databases
 MongoDB does not allow concurrent queries with dropping the collection
 * Query database(a).collection(b) blocks database(a).collection(b).drop
 
-# Locking examples
+# Examples
 Insert
 * Grab a write lock on the database
   * Find the rwlock associated with the database name in the dblocks map
@@ -57,3 +57,14 @@ How is the dblocks map used?
 What is the qlock?
 
 How is the qlock used?
+
+# Operations and Locks
+Collection Query  - Lock::DBRead
+Collection Insert - Lock::DBWrite
+Collection Update - Lock::DBWrite?
+Collection Remove - Lock::DBWrite?
+Create Index
+Drop Index
+
+Create Database
+Drop Database
