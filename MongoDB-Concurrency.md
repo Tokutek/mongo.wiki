@@ -59,12 +59,12 @@ What is the qlock?
 How is the qlock used?
 
 # Operations and Locks
-Collection Query  - Lock::DBRead
-Collection Insert - Lock::DBWrite
-Collection Update - Lock::DBWrite?
-Collection Remove - Lock::DBWrite?
-Create Index
-Drop Index
-
-Create Database
-Drop Database
+* Query  - Lock::DBRead
+* Insert - Lock::DBWrite
+* Update - Lock::DBWrite?
+* Remove - Lock::DBWrite?
+* Create Index
+* Drop Index
+* Create Database
+* Drop Database
+* Others?
