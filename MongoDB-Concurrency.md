@@ -44,6 +44,7 @@ Queries
   * Grab a read lock on the database's rwlock
   * Grab a little read lock on the qlock
 * Begin txn
+* Find the collection
 * Query the collection
 * Commit txn
 * Release the read lock
@@ -59,12 +60,14 @@ What is the qlock?
 How is the qlock used?
 
 # Operations and Locks
-* Query  - Lock::DBRead
-* Insert - Lock::DBWrite
-* Update - Lock::DBWrite?
-* Remove - Lock::DBWrite?
-* Create Index
+* Create Database 
+* Drop Database - Write
+* Create Collection - Write
+* Drop Collection - Write
+* Query  - Read
+* Insert - Write
+* Update - Write
+* Remove - Write
+* Create Index 
 * Drop Index
-* Create Database
-* Drop Database
 * Others?
