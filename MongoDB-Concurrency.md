@@ -25,6 +25,8 @@ MongoDB does not allow concurrent queries with dropping the collection
 * Query database(a).collection(b) blocks database(a).collection(b).drop
 
 # Locking mechanism
+What is the reader write lock?
+
 What is the dblocks map?
 The dblocks map is a map from database name to a reader writer lock.
 
@@ -43,8 +45,8 @@ How is the qlock used?
 * Insert - Write
 * Update - Write
 * Remove - Write
-* Create Index 
-* Drop Index
+* Create Index - Write
+* Drop Index - Write
 * Others?
 
 # Examples
@@ -72,7 +74,4 @@ Queries
 * Commit txn
 * Release the read lock
 
-Create Index
-* ensureIndex is a insert operation on the db.system.indexes collection
-* this collection may have to be created if it does not exist
 
