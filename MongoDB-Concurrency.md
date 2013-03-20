@@ -71,3 +71,8 @@ Queries
 * Query the collection
 * Commit txn
 * Release the read lock
+
+Create Index
+* ensureIndex is a insert operation on the db.system.indexes collection
+* this collection may have to be created if it does not exist
+
