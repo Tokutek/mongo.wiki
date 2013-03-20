@@ -33,3 +33,9 @@ This wiki captures the interaction between the mongo shell and mongod for variou
 * Query \<db>.\<collection>, query document, field selector
   * Reply cursor, documents
 * Query admin.$cmd replSetGetStatus
+
+# Show collections
+* Query \<db>.system.namespaces, query document, field selector
+  * Reply cursor, collections document
+* Query admin.$cmd replSetGetStatus
+
