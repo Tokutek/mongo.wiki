@@ -43,48 +43,48 @@ If something steals the `TransactionStack` from the current `Client`, the `Trans
 
 ## Example
 
-    ```c++
-    /**
-     * Gets a storage::Txn from the current client, and uses it to call in to the ydb.
-     * Doesn't know who created the transaction, and doesn't care (except that there is one available).
-     */
-    bool doTheInsert() {
-        const storage::Txn &txn = cc().txn();
+```c++
+/**
+ * Gets a storage::Txn from the current client, and uses it to call in to the ydb.
+ * Doesn't know who created the transaction, and doesn't care (except that there is one available).
+ */
+bool doTheInsert() {
+    const storage::Txn &txn = cc().txn();
+    ...;
+    db->put(..., txn.db_txn(), ...);
+    ...;
+    return true;
+}
+
+/**
+ * Just here to get in the way.
+ */
+bool dispatch() {
+    if (...) {
         ...;
-        db->put(..., txn.db_txn(), ...);
+    } else if (...) {
+        return doTheInsert();
+    } else if (...) {
         ...;
-        return true;
     }
-    
-    /**
-     * Just here to get in the way.
-     */
-    bool dispatch() {
-        if (...) {
-            ...;
-        } else if (...) {
-            return doTheInsert();
-        } else if (...) {
-            ...;
+}
+
+/**
+ * Creates a transaction and dispatches to something that figures out what to do next.
+ */
+void higherLevelFunction() {
+    ...;
+    {
+        Client::Transaction transaction(DB_SERIALIZABLE);
+        ...;
+        bool ok = dispatch();
+        ...;
+        if (ok) {
+            transaction.commit();
         }
     }
-    
-    /**
-     * Creates a transaction and dispatches to something that figures out what to do next.
-     */
-    void higherLevelFunction() {
-        ...;
-        {
-            Client::Transaction transaction(DB_SERIALIZABLE);
-            ...;
-            bool ok = dispatch();
-            ...;
-            if (ok) {
-                transaction.commit();
-            }
-        }
-    }
-    ```
+}
+```
 
 ## Future Work
 
