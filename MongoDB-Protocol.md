@@ -1,7 +1,7 @@
 This wiki captures the interaction between the mongo shell and mongod for various operations.
 
 # Create Database
-* ???
+* Databases are created implicitly
 
 # Drop Database
 * Query \<db>.$cmd dropDatabase
