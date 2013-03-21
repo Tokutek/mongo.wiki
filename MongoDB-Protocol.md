@@ -30,12 +30,19 @@ This wiki captures the interaction between the mongo shell and mongod for variou
 * Query admin.$cmd replSetGetStatus
 
 # Query a Collection
-* Query \<db>.\<collection>, query document, field selector
+* Query \<db>.\<collection>, query document, field selector document
   * Reply cursor, documents
 * Query admin.$cmd replSetGetStatus
 
 # Show collections
-* Query \<db>.system.namespaces, query document, field selector
-  * Reply cursor, collections document
+* Query \<db>.system.namespaces, query document, field selector document
+  * Reply cursor, document
 * Query admin.$cmd replSetGetStatus
+
+# Count
+* Query \<db>.$cmd, count \<collection>, query document, field selector document
+  * Reply cursor, document
+* Query admin.$cmd replSetGetStatus
+* If the \<collection> does not exist, the reply returns 0.
+
 
