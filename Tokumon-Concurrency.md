@@ -15,25 +15,35 @@
 * Tokumon must change the meta-data locking scheme to allow concurrent reads and writes.
 
 # Locking in MongoDB
+Reader Writer Locks per Database
 * Each MongoDB database has a reader writer lock.
 * There is an in memory map that allows one to find the reader write lock for a database given the database name.
-* Queries on a database find the reader writer lock in the map given the database name, and acquire a read lock on the lock.
+* Queries on a collection in a database find the reader writer lock in the map given the database name, and acquire a read lock on the lock.
 * The lock is held until the query operation completes.
-* Writes to a database also find the reader writer lock in the map given the database name, and acquire a write lock on the lock.
+* Writes to a collection in a database also find the reader writer lock in the map given the database name, and acquire a write lock on the lock.
 * The lock is held until the write operation completes.
+
+The QLock
+* Some operations in MongoDB need to lock out all other database operations.
+* The Quad Lock (QLock) is a global lock that supports four locking levels.
+* Queries on a collection
 
 ## Questions
 * What happens when a cache miss occurs WRT locking?
 * What about the global qlock?
 
-# Locking in Tokumon
+# Locking in Tokumon with database level locks
 * The Tokutek fractal tree can handle concurrent reads and writes.
 * Locking in Tokumon will delegate row level locking to the fractal tree.
-* However, the in memory meta-data objects for each database and collection must be protected from concurrent reads and writes.
+* Tokumon will use the database's reader writer lock to allow concurrent access to the meta-data.
+* Since write operations do not change the meta-data, write operations will acquire read locks on the database's reader write lock.
+* Creating a collection requires a write lock on the meta-data since the meta-data is being changed.
+* When a write operation needs to implicitly create a collection, the read lock acquired for the operation will be released, a write lock will be taken, and the write operation will be restarted.
 
 ## Questions
-* How to handle implicit collection creation?
 * What about multi-key?
-* What about concurrency within a database?
+* What about index creation?
+
+# Locking in Tokumon with database and collection level locks
 
 # Design Alternatives
