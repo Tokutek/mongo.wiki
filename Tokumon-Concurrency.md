@@ -15,7 +15,7 @@
 * Tokumon will change the meta-data locking scheme to allow concurrent reads and writes.
 
 # Locking in MongoDB
-Reader Writer Locks per Database
+## Reader Writer Locks per Database
 * Each MongoDB database has a reader writer lock.
 * There is an in memory map that allows one to find the reader write lock for a database given the database name.
 * Queries on a collection in a database find the reader writer lock in the map given the database name, and acquire a read lock on the lock.
@@ -23,7 +23,7 @@ Reader Writer Locks per Database
 * Writes to a collection in a database also find the reader writer lock in the map given the database name, and acquire a write lock on the lock.
 * The lock is held until the write operation completes.
 
-The QLock
+## The QLock
 * The qlock is a global lock that supports four locking levels.
   * 'r' allows concurrent 'r', 'w', and 'R' locks; locked out by 'W' locks
   * 'w' allows concurrent 'r' and 'w' locks; locked out by 'R' and 'W' locks
@@ -51,8 +51,7 @@ The QLock
 ## Multi-key
 * What about multi-key?
 
-## Index creation
-* What about index creation?
+## Drawbacks of database level locking
 
 # Locking in Tokumon with database and collection level locks
 
