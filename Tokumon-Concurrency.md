@@ -25,10 +25,10 @@ Reader Writer Locks per Database
 
 The QLock
 * The qlock is a global lock that supports four locking levels.
-  * 'r' allows concurrent 'r' and 'w' locks
-  * 'w' allows concurrent 'r' and 'w' locks
-  * 'R' locks out 'r', 'w', and 'W' locks, allows concurrent 'R' locks
-  * 'W' locks are exclusive
+  * 'r' allows concurrent 'r', 'w', and 'R' locks; locked out by 'W' locks
+  * 'w' allows concurrent 'r' and 'w' locks; locked out by 'R' and 'W' locks
+  * 'R' allows concurrent 'r' and 'R' locks; locked out by 'w' and 'W' locks
+  * 'W' locks are exclusive, locked out by 'r', 'w', and 'R' locks
 * Queries on a collection acquire a read lock on the database's reader writer lock as described above.
 * In addition, an 'r' lock is acquired on the qlock.
 * Writes on a collection acquire a write lock on the database's reader write lock as described above.
