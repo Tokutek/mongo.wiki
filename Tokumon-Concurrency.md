@@ -11,8 +11,8 @@
 
 # The Performance Scaling Problem
 MongoDB single node write performance does not scale with the number of cores.
-The scaling problem is caused by a write lock on MongoDB's database and collection meta-data.
-Since we want Tokumon's write performance to scale with the number of cores, Tokumon must change the meta-data locking scheme.
+The scaling problem is caused by a write lock used to protect MongoDB's database and collection meta-data when handling writes.
+Since we want Tokumon's write performance to scale with the number of cores, Tokumon must change the meta-data locking scheme to allow concurrent reads and writes.
 
 # Locking in MongoDB
 
