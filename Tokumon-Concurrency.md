@@ -36,18 +36,22 @@ The QLock
 * Some operations in MongoDB need to lock out all other database operations.  They acquire an 'R' or 'W' lock on the qlock for these operations.
 
 ## Questions
-* What happens when a cache miss occurs WRT locking?
+* What happens, if anything, when a cache miss occurs WRT locking?
 
 # Locking in Tokumon with database level locks
 * The Tokutek fractal tree can handle concurrent reads and writes.
 * Locking in Tokumon will delegate row level locking to the fractal tree.
 * Tokumon will use the database's reader writer lock to allow concurrent access to the meta-data.
-* Since write operations do not change the meta-data, write operations will acquire read locks on the database's reader write lock.
-* Creating a collection requires a write lock on the meta-data since the meta-data is being changed.
-* When a write operation needs to implicitly create a collection, the read lock acquired for the operation will be released, a write lock will be taken, and the write operation will be restarted.
+* Since write operations typically do not change the meta-data, write operations will acquire read locks on the database's reader write lock, instead of write locks as in MongoDB.
 
-## Questions
+## Implicit collection creation
+* Creating a collection requires a write lock on the meta-data since the meta-data is being changed.
+* When a write operation needs to implicitly create a collection, the read lock acquired for the write operation will be released, a write lock will be taken, and the write operation will be restarted.
+
+## Multi-key
 * What about multi-key?
+
+## Index creation
 * What about index creation?
 
 # Locking in Tokumon with database and collection level locks
