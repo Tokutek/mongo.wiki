@@ -12,7 +12,7 @@
 # The Performance Scaling Problem
 * MongoDB single node write performance does not scale with the number of cores.  A reader write lock protects each database's meta-data.  Since write operations get a write lock on this lock, and hold this lock until the write operation is complete, writes are serialized.
 * MongoDB single node read performance does scale with the number of cores.  Since queries get a read lock on the reader write lock, reads are concurrent.
-* Tokumon must change the meta-data locking scheme to allow concurrent reads and writes.
+* Tokumon will change the meta-data locking scheme to allow concurrent reads and writes.
 
 # Locking in MongoDB
 Reader Writer Locks per Database
@@ -53,3 +53,7 @@ The QLock
 # Locking in Tokumon with database and collection level locks
 
 # Design Alternatives
+* The fractal tree's lock tree could be used to transactionally manage meta-data locks.
+* These locks could be acquired and released as side effects of reading and writing rows in the namespace dictionary.
+* Alternately, these locks could be managed by the lock tree if APIs similar to BDB's lock APIs were supported.  
+* The current lock tree does not support read locks, which are necessary to support the meta-data locking.
