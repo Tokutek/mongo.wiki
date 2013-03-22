@@ -24,13 +24,19 @@ Reader Writer Locks per Database
 * The lock is held until the write operation completes.
 
 The QLock
-* Some operations in MongoDB need to lock out all other database operations.
-* The Quad Lock (QLock) is a global lock that supports four locking levels.
-* Queries on a collection
+* The qlock is a global lock that supports four locking levels.
+  * 'r' allows concurrent 'r' and 'w' locks
+  * 'w' allows concurrent 'r' and 'w' locks
+  * 'R' locks out 'r', 'w', and 'W' locks, allows concurrent 'R' locks
+  * 'W' locks are exclusive
+* Queries on a collection acquire a read lock on the database's reader writer lock as described above.
+* In addition, an 'r' lock is acquired on the qlock.
+* Writes on a collection acquire a write lock on the database's reader write lock as described above.
+* In addition, a 'w' lock is acquired on the qlock.
+* Some operations in MongoDB need to lock out all other database operations.  They acquire an 'R' or 'W' lock on the qlock for these operations.
 
 ## Questions
 * What happens when a cache miss occurs WRT locking?
-* What about the global qlock?
 
 # Locking in Tokumon with database level locks
 * The Tokutek fractal tree can handle concurrent reads and writes.
