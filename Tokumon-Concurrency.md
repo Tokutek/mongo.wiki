@@ -25,10 +25,10 @@
 
 ## The QLock
 * The qlock is a global lock that supports four locking levels.
-  * 'r' allows concurrent 'r', 'w', and 'R' locks; locked out by 'W' locks
-  * 'w' allows concurrent 'r' and 'w' locks; locked out by 'R' and 'W' locks
-  * 'R' allows concurrent 'r' and 'R' locks; locked out by 'w' and 'W' locks
-  * 'W' locks are exclusive, locked out by 'r', 'w', and 'R' locks
+  * 'r' allows concurrent 'r', 'w', and 'R' locks; blocked by 'W' locks
+  * 'w' allows concurrent 'r' and 'w' locks; blocked by 'R' and 'W' locks
+  * 'R' allows concurrent 'r' and 'R' locks; blocked by 'w' and 'W' locks
+  * 'W' locks are exclusive, blocked by 'r', 'w', and 'R' locks
 * Queries on a collection acquire a read lock on the database's reader writer lock as described above.
 * In addition, an 'r' lock is acquired on the qlock.
 * Writes on a collection acquire a write lock on the database's reader write lock as described above.
@@ -38,7 +38,7 @@
 ## Questions
 * What happens, if anything, when a cache miss occurs WRT locking?
 
-# Locking in Tokumon with database level locks
+# Locking in Tokumon with database locks
 * The Tokutek fractal tree can handle concurrent reads and writes.
 * Locking in Tokumon will delegate row level locking to the fractal tree.
 * Tokumon will use the database's reader writer lock to allow concurrent access to the meta-data.
@@ -52,8 +52,13 @@
 * What about multi-key?
 
 ## Drawbacks of database level locking
+These operations block out reads and write on the other collections in the same database.
+* Creating a collection takes the database's write lock.
+* Dropping a collection takes the database's write lock.
+* Creating an index takes the database's write lock.
+* Dropping an index takes the database's write lock.
 
-# Locking in Tokumon with database and collection level locks
+# Locking in Tokumon with database and collection locks
 
 # Design Alternatives
 * The fractal tree's lock tree could be used to transactionally manage meta-data locks.
