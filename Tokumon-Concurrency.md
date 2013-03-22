@@ -27,5 +27,13 @@
 * What about the global qlock?
 
 # Locking in Tokumon
+* The Tokutek fractal tree can handle concurrent reads and writes.
+* Locking in Tokumon will delegate row level locking to the fractal tree.
+* However, the in memory meta-data objects for each database and collection must be protected from concurrent reads and writes.
+
+## Questions
+* How to handle implicit collection creation?
+* What about multi-key?
+* What about concurrency within a database?
 
 # Design Alternatives
