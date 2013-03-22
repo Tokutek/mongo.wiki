@@ -1,4 +1,5 @@
-# Project
+# The Project (why do i need to do this here to get the wiki to render correctly?)
+# The Project
 * Write wiki documenting this design.
 * Add rwlock at the collection level.
 * Redo write operations to use read locks rather than write locks.
@@ -12,3 +13,10 @@
 MongoDB single node write performance does not scale with the number of cores.
 The scaling problem is caused by a write lock on MongoDB's database and collection meta-data.
 Since we want Tokumon's write performance to scale with the number of cores, Tokumon must change the meta-data locking scheme.
+
+# Locking in MongoDB
+
+# Locking in Tokumon
+
+# Design Alternatives
+
