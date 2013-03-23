@@ -1,5 +1,5 @@
-# The Project (why do i need to do this here to get the wiki to render correctly?)
 # The Project
+
 * Write wiki documenting this design.
 * Add rwlock at the collection level.
 * Redo write operations to use read locks rather than write locks.
@@ -10,12 +10,15 @@
 * Get profile data when running these benchmarks.
 
 # The Performance Scaling Problem
+
 * MongoDB single node write performance does not scale with the number of cores.  A reader write lock protects each database's meta-data.  Since write operations get a write lock on this lock, and hold this lock until the write operation is complete, writes are serialized.
 * MongoDB single node read performance does scale with the number of cores.  Since queries get a read lock on the reader write lock, reads are concurrent.
 * Tokumon will change the meta-data locking scheme to allow concurrent reads and writes.
 
 # Locking in MongoDB
+
 ## Reader Writer Locks per Database
+
 * Each MongoDB database has a reader writer lock.
 * There is an in memory map that allows one to find the reader write lock for a database given the database name.
 * Queries on a collection in a database find the reader writer lock in the map given the database name, and acquire a read lock on the lock.
@@ -24,6 +27,7 @@
 * The lock is held until the write operation completes.
 
 ## The QLock
+
 * The qlock is a global lock that supports four locking levels.
   * 'r' allows concurrent 'r', 'w', and 'R' locks; blocked by 'W' locks
   * 'w' allows concurrent 'r' and 'w' locks; blocked by 'R' and 'W' locks
@@ -36,20 +40,39 @@
 * Some operations in MongoDB need to lock out all other database operations.  They acquire an 'R' or 'W' lock on the qlock for these operations.
 
 ## Questions
+
 * What happens, if anything, when a cache miss occurs WRT locking?
+  - A `PageFaultException` (I think that's the name) is thrown, and it's caught and retried by a loop like this higher up where the lock is taken:
+    ```c++
+    while (true) {
+        try {
+            Lock::DBRead lk(ns);
+            doSomething();
+            break;
+        } catch (PageFaultException &e) {
+            continue;
+        }
+    }
+    ```
 
 # Locking in Tokumon with database locks
+
 * The Tokutek fractal tree can handle concurrent reads and writes.
 * Locking in Tokumon will delegate row level locking to the fractal tree.
 * Tokumon will use the database's reader writer lock to allow concurrent access to the meta-data.
 * Since write operations typically do not change the meta-data, write operations will acquire read locks on the database's reader write lock, instead of write locks as in MongoDB.
 
 ## Implicit collection creation
+
 * Creating a collection requires a write lock on the meta-data since the meta-data is being changed.
 * When a write operation needs to implicitly create a collection, the read lock acquired for the write operation will be released, a write lock will be taken, and the write operation will be restarted.
 
 ## Multi-key
-* What about multi-key?
+
+* If you insert a document that has an array as the value of an indexed field, this causes that index to become "multi-key".  If an index is multi-key, queries will need to do de-duplication when reading from that index.
+* Currently, the metadata about whether an index is multi-key is stored in the (per-collection) `NamespaceDetails` object, which is stored on disk in the namespace index.
+* So when an index becomes multi-key, the same transaction must modify the namespace index, and this would require a write lock on the database, or at least on the collection.
+* We need to do some investigation to determine how to handle this.
 
 ## Drawbacks of database level locking
 These operations block out reads and write on the other collections in the same database.
