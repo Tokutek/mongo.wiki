@@ -78,7 +78,7 @@
 * So when an index becomes multi-key, the same transaction must modify the namespace index, and this would require a write lock on the database, or at least on the collection.
 * We need to do some investigation to determine how to handle this.
 
-## Creating an Index
+## Index Creation
 
 ## Drawbacks of database level locking
 These operations block out reads and write on the other collections in the same database.
