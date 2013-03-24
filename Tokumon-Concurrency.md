@@ -114,8 +114,8 @@ The in-memory tests used the following configuration:
 In vanilla, the load speed was 22792.422844 inserts/s and the size was 1.2G.
 In tokumon, the load speed was 15092.933327 inserts/s and the size was 238M.
 
-[[pq.pdf]]
+[[images/tokumon-concurrency-inmem-pq.png]]
 
-[[upd.pdf]]
+[[images/tokumon-concurrency-inmem-upd.png]]
 
-[[sav.pdf]]
+[[images/tokumon-concurrency-inmem-sav.png]]
