@@ -104,12 +104,14 @@ At this revision of tokumon, we have a bug where every index is clustering.  Thi
 ## In-memory
 
 The in-memory tests used the following configuration:
-    --collections 1
-    --indexes 0
-    --documents 1000000
-    --fields 2
-    --padding 100
-    --compressibility 0.50
+```
+--collections 1
+--indexes 0
+--documents 1000000
+--fields 2
+--padding 100
+--compressibility 0.50
+```
 
 In vanilla, the load speed was 22792.422844 inserts/s and the size was 1.2G.
 In tokumon, the load speed was 15092.933327 inserts/s and the size was 238M.
