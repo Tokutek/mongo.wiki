@@ -6,8 +6,8 @@
 * Add rwlock at the collection level.
 * Redo write operations to use read locks rather than write locks.
 * Retry write operations with a write lock when it needs to create a collection.
-* Created concurrent query benchmark.  Add uncompressible data. Run out of memory.
-* Created concurrent update benchmark.  Add invariant for correctness testing.
+* Create concurrent query benchmark.  Add uncompressible data. Run out of memory.
+* Create concurrent update benchmark.  Add invariant for correctness testing.
   * http://github.com/leifwalsh/cortisol
 * Get profile data when running these benchmarks.
 
@@ -40,6 +40,8 @@
 * Writes on a collection acquire a write lock on the database's reader write lock as described above.
 * In addition, a 'w' lock is acquired on the qlock.
 * Some operations in MongoDB need to lock out all other database operations.  They acquire an 'R' or 'W' lock on the qlock for these operations.
+
+## Index Creation
 
 ## Questions
 
@@ -75,6 +77,8 @@
 * Currently, the metadata about whether an index is multi-key is stored in the (per-collection) `NamespaceDetails` object, which is stored on disk in the namespace index.
 * So when an index becomes multi-key, the same transaction must modify the namespace index, and this would require a write lock on the database, or at least on the collection.
 * We need to do some investigation to determine how to handle this.
+
+## Creating an Index
 
 ## Drawbacks of database level locking
 These operations block out reads and write on the other collections in the same database.
