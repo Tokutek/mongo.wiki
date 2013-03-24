@@ -94,3 +94,28 @@ These operations block out reads and write on the other collections in the same 
 * These locks could be acquired and released as side effects of reading and writing rows in the namespace dictionary.
 * Alternately, these locks could be managed by the lock tree if APIs similar to BDB's lock APIs were supported.  
 * The current lock tree does not support read locks, which are necessary to support the meta-data locking.
+
+# Benchmarks
+
+We ran in-memory tests and out-of-memory tests on vanilla mongodb 2.4.0 and tokumon at 31531af, using cortisol at 52ab434, on roadrunner (8 cores, 8GB RAM, 3x1TB RAID0 array).  Each test was 60 seconds, and each concurrency level was run twice.
+
+At this revision of tokumon, we have a bug where every index is clustering.  This caused the load phase to be slower, and for updates and saves to be slower.
+
+## In-memory
+
+The in-memory tests used the following configuration:
+    --collections 1
+    --indexes 0
+    --documents 1000000
+    --fields 2
+    --padding 100
+    --compressibility 0.50
+
+In vanilla, the load speed was 22792.422844 inserts/s and the size was 1.2G.
+In tokumon, the load speed was 15092.933327 inserts/s and the size was 238M.
+
+[[pq.pdf]]
+
+[[upd.pdf]]
+
+[[sav.pdf]]
