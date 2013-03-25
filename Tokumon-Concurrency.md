@@ -121,3 +121,26 @@ In tokumon, the load speed was 15092.933327 inserts/s and the size was 238M.
 [[images/tokumon-concurrency-inmem-upd.png]]
 
 [[images/tokumon-concurrency-inmem-sav.png]]
+
+## Out-of-memory
+
+The out-of-memory tests used the following configuration:
+```
+--collections 1
+--indexes 3
+--documents 25000000
+--fields 2
+--padding 400
+--compressibility 0.50
+```
+
+In vanilla, the load speed was 11552.757499 inserts/s and the size was 21G.
+In tokumon, the load speed was 1110.261560 inserts/s and the size was 29G.
+
+Don't worry about the bad load performance, that's partly due to the clustering bug mentioned above, and partly due to the fact that we have some bad memory behavior and we started swapping badly midway through the load, which completely tanked performance.  The following graphs should be mostly ok though.
+
+[[images/tokumon-concurrency-outmem-pq.png]]
+
+[[images/tokumon-concurrency-outmem-upd.png]]
+
+[[images/tokumon-concurrency-outmem-sav.png]]
