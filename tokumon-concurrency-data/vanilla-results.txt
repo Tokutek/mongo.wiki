@@ -1,0 +1,140 @@
+10000000        ??? inserts/s
+8.1G    /data/leif/vanilla-10000000
+pointquery	1	300450  5006.443061 ptqueries/s
+pointquery	1	295950  4929.695171 ptqueries/s
+pointquery	2	572600  9539.984800 ptqueries/s
+pointquery	2	579650  9657.528698 ptqueries/s
+pointquery	4	1109400 18482.128112 ptqueries/s
+pointquery	4	1093300 18211.133646 ptqueries/s
+pointquery	8	2080650 34646.581365 ptqueries/s
+pointquery	8	2102600 35013.655137 ptqueries/s
+pointquery	16	2087000 34596.388900 ptqueries/s
+pointquery	16	2098500 34876.776548 ptqueries/s
+pointquery	32	2113950 34596.179348 ptqueries/s
+pointquery	32	2115700 34786.066378 ptqueries/s
+save	1	160800  2678.681236 saves/s
+save	1	139850  2329.844739 saves/s
+save	2	192150  3200.360083 saves/s
+save	2	178250  2969.291570 saves/s
+save	4	197500  3289.368667 saves/s
+save	4	184200  3064.443450 saves/s
+save	8	170450  2836.401411 saves/s
+save	8	165050  2747.740155 saves/s
+save	16	160100  2661.003426 saves/s
+save	16	153750  2554.379704 saves/s
+save	32	150750  2485.053984 saves/s
+save	32	147450  2356.832235 saves/s
+update	1	258800  4311.918234 updates/s
+update	1	259050  4316.002491 updates/s
+update	2	591200  9850.384108 updates/s
+update	2	573900  9561.241622 updates/s
+update	4	1075300 17912.299193 updates/s
+update	4	1054150 17557.862885 updates/s
+update	8	1466000 24413.410353 updates/s
+update	8	1465300 24400.619894 updates/s
+update	16	1212400 20170.571463 updates/s
+update	16	1216550 20239.052623 updates/s
+update	32	1142100 18970.986532 updates/s
+update	32	1145800 19027.819593 updates/s
+
+--collections 1
+--indexes 3
+--documents 25000000
+--fields 2
+--padding 400
+--compressibility 0.50
+25000000        11552.757499 inserts/s
+21G     /data/leif/vanilla-25000000
+
+pointquery	1	4050	66.976751 ptqueries/s
+pointquery	1	5350	89.036666 ptqueries/s
+pointquery	2	9400	155.373526 ptqueries/s
+pointquery	2	10850	179.138087 ptqueries/s
+pointquery	4	12650	208.764694 ptqueries/s
+pointquery	4	12400	205.200339 ptqueries/s
+pointquery	8	14800	243.123207 ptqueries/s
+pointquery	8	14800	243.810805 ptqueries/s
+pointquery	16	14800	239.690211 ptqueries/s
+pointquery	16	15200	244.667642 ptqueries/s
+pointquery	32	15750	247.850062 ptqueries/s
+pointquery	32	15850	249.004423 ptqueries/s
+save	1	1900	28.598535 saves/s
+save	1	2200	36.203562 saves/s
+save	2	3200	49.303735 saves/s
+save	2	3150	52.108431 saves/s
+save	4	3900	63.134016 saves/s
+save	4	3400	54.994064 saves/s
+save	8	3150	50.217959 saves/s
+save	8	3200	51.782299 saves/s
+save	16	3350	48.550747 saves/s
+save	16	3950	53.018010 saves/s
+save	32	4800	53.289782 saves/s
+save	32	4250	55.252982 saves/s
+update	1	72900	1214.236853 updates/s
+update	1	77300	1286.958151 updates/s
+update	2	105750	1760.485885 updates/s
+update	2	100400	1672.380882 updates/s
+update	4	122150	2033.447252 updates/s
+update	4	115150	1917.184653 updates/s
+update	8	120100	1997.957265 updates/s
+update	8	113950	1893.573085 updates/s
+update	16	118850	1974.486812 updates/s
+update	16	111650	1851.924159 updates/s
+update	32	112250	1850.970572 updates/s
+update	32	110150	1819.551229 updates/s
+pointquery	1	6000	99.926772 ptqueries/s
+pointquery	1	6300	104.524626 ptqueries/s
+pointquery	2	8900	147.490826 ptqueries/s
+pointquery	2	9100	150.456211 ptqueries/s
+pointquery	4	10950	179.610757 ptqueries/s
+pointquery	4	10650	176.113837 ptqueries/s
+pointquery	8	11650	188.959482 ptqueries/s
+pointquery	8	11800	191.617199 ptqueries/s
+pointquery	16	12450	199.493223 ptqueries/s
+pointquery	16	12400	199.035797 ptqueries/s
+pointquery	32	12900	198.871977 ptqueries/s
+pointquery	32	13100	204.939951 ptqueries/s
+save	1	2850	46.725421 saves/s
+save	1	2650	41.971368 saves/s
+save	2	3450	49.366443 saves/s
+
+
+
+1000000	22792.422844 inserts/s
+1.2G	/data/leif/vanilla-1000000
+pointquery	1	266000	4432.149135 ptqueries/s
+pointquery	1	264150	4401.269032 ptqueries/s
+pointquery	2	494100	8231.989967 ptqueries/s
+pointquery	2	501950	8363.182227 ptqueries/s
+pointquery	4	967350	16116.214978 ptqueries/s
+pointquery	4	981100	16343.686027 ptqueries/s
+pointquery	8	1850000	30811.575796 ptqueries/s
+pointquery	8	1845050	30729.206615 ptqueries/s
+pointquery	16	1850350	30790.576165 ptqueries/s
+pointquery	16	1848000	30745.642165 ptqueries/s
+pointquery	32	1855550	30548.998256 ptqueries/s
+pointquery	32	1881800	30429.239824 ptqueries/s
+save	1	236600	3942.424733 saves/s
+save	1	235200	3919.204271 saves/s
+save	2	432000	7197.924354 saves/s
+save	2	425650	7092.735483 saves/s
+save	4	711550	11853.434342 saves/s
+save	4	714300	11899.062531 saves/s
+save	8	788900	13136.715668 saves/s
+save	8	788250	13126.454527 saves/s
+save	16	725750	12069.632800 saves/s
+save	16	720350	11983.029610 saves/s
+save	32	684450	11355.531767 saves/s
+save	32	675000	11199.973429 saves/s
+update	1	313100	5217.213302 updates/s
+update	1	298450	4973.561874 updates/s
+update	2	557450	9288.768131 updates/s
+update	2	555550	9256.166722 updates/s
+update	4	1011250	16846.899474 updates/s
+update	4	1015800	16923.157660 updates/s
+update	8	1192800	19864.311142 updates/s
+update	8	1192400	19856.691422 updates/s
+update	16	1040300	17309.807924 updates/s
+update	16	980300	16312.167826 updates/s
+update	32	979400	16266.952300 updates/s
+update	32	978650	16255.661622 updates/s

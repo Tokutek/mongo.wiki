@@ -1,0 +1,6 @@
+--collections 1
+--indexes 0
+--documents 1000000
+--fields 2
+--padding 100
+--compressibility 0.50
