@@ -13,8 +13,8 @@
 
 # The Performance Scaling Problem
 
-* MongoDB single node write performance does not scale with the number of cores.  A reader write lock protects each database's meta-data.  Since write operations get a write lock on this lock, and hold this lock until the write operation is complete, writes are serialized.
 * MongoDB single node read performance does scale with the number of cores.  Since queries get a read lock on the reader write lock, reads are concurrent.
+* MongoDB single node write performance does not scale with the number of cores.  A reader write lock protects each database's meta-data.  Since write operations get a write lock on this lock, and hold this lock until the write operation is complete, writes are serialized.
 * Tokumon will change the meta-data locking scheme to allow concurrent reads and writes.
 
 # Locking in MongoDB
