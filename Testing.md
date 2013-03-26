@@ -10,4 +10,35 @@ You can build and run it with `scons smoke`.
 
 There are also some unit tests you can run with `scons smokeCppUnittests` but they are not very numerous, they are either very new or have been abandoned.
 
-# Javascri
+# Javascript tests
+
+The tests in [jstests](http://github.com/Tokutek/mongo/tree/master/jstests) are tests that get run through the `mongo` shell against a running `mongod` server.
+
+You need python 2.6 and pymongo installed to use the `smoke.py` driver.  To install pymongo, you can check out [mongo-python-driver-2.4.2][pymongo] and run `python2.6 setup.py --with-c-ext install --user`.
+
+To run them all, build everything (`scons .` at the top of the repo) and run [buildscripts/smoke.py](http://github.com/Tokutek/mongo/tree/master/buildscripts/smoke.py) on the `js` suite:
+```sh
+$ mkdir -p smoke
+$ python2.6 buildscripts/smoke.py --smoke-db-prefix=smoke --continue-on-failure --quiet js
+```
+
+You can also run individual tests by starting a server (in `gdb` if you want) and executing the javascript file with the `mongo` shell:
+```sh
+$ nohup ./mongod --logpath=mongod.log --port NNNNN &
+$ ./mongo --port NNNNN jstests/foo_test.js
+```
+
+Or, you can paste the javascript into the shell line-by-line.
+
+# Python driver tests
+
+If you check out [mongo-python-driver-2.4.2][pymongo] you can run its test suite against a running `mongod` server:
+```sh
+$ python2.6 setup.py test
+ -OR-
+$ nosetests  # if you have nose installed
+```
+
+The environment variables `DB_IP` (default `127.0.0.1`) and `DB_PORT` (default `27017`) determine with which server the python tests try to communicate, so you can run tests on another machine this way.
+
+[pymongo]: http://github.com/Tokutek/mongo-python-driver-2.4.2
