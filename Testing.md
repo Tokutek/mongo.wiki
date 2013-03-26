@@ -2,7 +2,7 @@ This document describes how to run the tests we know how to run.
 
 # C++ unit tests
 
-The tests in https://github.com/Tokutek/mongo/tree/master/src/mongo/dbtests are unit tests that create a binary named `test`.
+The tests in [src/mongo/dbtests](src/mongo/dbtests) are unit tests that create a binary named `test`.
 
 You can build it with `scons test` and run it with `./test`.  It needs write access to `/tmp/unittest` which is a pain.
 
