@@ -129,16 +129,16 @@ The out-of-memory tests used the following configuration:
 ```
 --collections 1
 --indexes 3
---documents 25000000
---fields 2
---padding 400
+--documents 1000000000
+--fields 5
+--padding 0
 --compressibility 0.50
 ```
 
-In vanilla, the load speed was 11552.757499 inserts/s and the size was 21G.
-In tokumon, the load speed was 1110.261560 inserts/s and the size was 29G.
+The tests were run on lex2 (4 cores, 16GB RAM, single disk) on vanilla mongodb 2.4.1 and tokumon f3d68fc, using cortisol at df7cbb4.  Each test was for 180 seconds and run twice and averaged.
 
-Don't worry about the bad load performance, that's partly due to the clustering bug mentioned above, and partly due to the fact that we have some bad memory behavior and we started swapping badly midway through the load, which completely tanked performance.  The following graphs should be mostly ok though.
+In vanilla, the load speed was 29503.127449 inserts/s and the size was 202G.
+In tokumon, the load speed was 17042.512093 inserts/s and the size was 23G.
 
 [[images/tokumon-concurrency-outmem-pq.png]]
 
