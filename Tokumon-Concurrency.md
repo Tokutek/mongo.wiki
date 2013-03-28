@@ -98,10 +98,6 @@ These operations block out reads and write on the other collections in the same 
 
 # Benchmarks
 
-We ran in-memory tests and out-of-memory tests on vanilla mongodb 2.4.0 and tokumon at 31531af, using cortisol at 52ab434, on roadrunner (8 cores, 8GB RAM, 3x1TB RAID0 array).  Each test was 60 seconds, and each concurrency level was run twice.
-
-At this revision of tokumon, we have a bug where every index is clustering.  This caused the load phase to be slower, and for updates and saves to be slower.
-
 ## In-memory
 
 The in-memory tests used the following configuration:
@@ -113,6 +109,10 @@ The in-memory tests used the following configuration:
 --padding 100
 --compressibility 0.50
 ```
+
+We ran in-memory tests on vanilla mongodb 2.4.0 and tokumon at 31531af, using cortisol at 52ab434, on roadrunner (8 cores, 8GB RAM, 3x1TB RAID0 array).  Each test was 180 seconds, and each concurrency level was run twice.
+
+At this revision of tokumon, we have a bug where every index is clustering.  This caused the load phase to be slower, and for updates and saves to be slower.
 
 In vanilla, the load speed was 22792.422844 inserts/s and the size was 1.2G.
 In tokumon, the load speed was 15092.933327 inserts/s and the size was 238M.
