@@ -12,14 +12,14 @@
 * Get profile data when running these benchmarks.
 
 # The Performance Scaling Problem
-* Reads scale with client threads.  Reads take read lock on database's reader writer lock.
-* Writes do not scale. Writes take write lock on database's reader writer lock.
-* Writes to a non-existent collection create the collection. This changes the meta-data.
+* Reads scale with client threads.  Reads take a read lock on database's reader writer lock.
+* Writes do not scale. Writes take a write lock on database's reader writer lock.
 
 # TokuMon Locking Strategy
 * Delegate row level locking to the fractal tree's lock tree.
-* Take read lock on the database's reader writer lock when writing to a fractal tree.
-* Take the write lock on the database's reader writer lock when changing the database's meta-data.
+* Take a read lock on the database's reader writer lock when reading a collection.
+* Take a read lock on the database's reader writer lock when writing a collection.
+* Take a write lock on the database's reader writer lock when changing the database's meta-data.
 
 ## Implicit collection creation
 
@@ -34,15 +34,12 @@
 * We need to do some investigation to determine how to handle this.
 
 ## Index Creation
-
-## Changes
-* Insert
-* Update
-* Delete
+Index creation occurs via an insert operation into the system indexes collection.  Since index creation changes the meta-data, a write lock must be taken.
 
 ## Questions
-* Take read lock for write operations.  Check for collection.  Upgrade to write lock if collection does not exist?
-* Lock before transactions?
+* Take read lock for write operations.  Check for collection.  Upgrade to write lock if collection does not exist?  Or release read lock, and retry operation with a write lock?
+* Lock before or after transactions are created?
+* How does this interact with user visible transactions?
 * What meta-data needs the write lock?
 
 ## Drawbacks of database level locking
