@@ -39,7 +39,7 @@ Index creation occurs via an insert operation into the system indexes collection
 ## Questions
 * Take read lock for write operations.  Check for collection.  Upgrade to write lock if collection does not exist?  Or release read lock, and retry operation with a write lock?
 * Lock before or after transactions are created?
-* How does this interact with user visible transactions?
+* How does this interact with multi-statement transactions?
 * What meta-data needs the write lock?
 
 ## Drawbacks of database level locking
