@@ -3,13 +3,14 @@
 # The Project
 
 * Write wiki documenting this design.
-* Add rwlock at the collection level.
 * Redo write operations to use read locks rather than write locks.
 * Retry write operations with a write lock when it needs to create a collection.
 * Create concurrent query benchmark.  Add uncompressible data. Run out of memory.
 * Create concurrent update benchmark.  Add invariant for correctness testing.
   * http://github.com/leifwalsh/cortisol
 * Get profile data when running these benchmarks.
+* Create concurrent insert benchmark.
+* Create concurrent delete benchmark.
 
 # The Performance Scaling Problem
 * Reads scale with client threads.  Reads take a read lock on database's reader writer lock.
@@ -35,12 +36,6 @@
 
 ## Index Creation
 Index creation occurs via an insert operation into the system indexes collection.  Since index creation changes the meta-data, a write lock must be taken.
-
-## Questions
-* Take read lock for write operations.  Check for collection.  Upgrade to write lock if collection does not exist?  Or release read lock, and retry operation with a write lock?
-* Lock before or after transactions are created?
-* How does this interact with multi-statement transactions?
-* What meta-data needs the write lock?
 
 ## Drawbacks of database level locking
 These operations block out reads and write on the other collections in the same database.
