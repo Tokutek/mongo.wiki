@@ -12,60 +12,14 @@
 * Get profile data when running these benchmarks.
 
 # The Performance Scaling Problem
+* Reads scale with client threads.  Reads take read lock on database's reader writer lock.
+* Writes do not scale. Writes take write lock on database's reader writer lock.
+* Writes to a non-existent collection create the collection. This changes the meta-data.
 
-* A reader write lock protects each database's meta-data. 
-* MongoDB single node read performance scales with the number of cores.  Since queries get a read lock on the databases meta-data lock, reads are concurrent.
-* MongoDB single node write performance does not scale with the number of cores.  Since write operations get a write lock on the databases meta-data lock, and hold this lock until the write operation is complete, writes are serialized.
-* Tokumon will change the meta-data locking scheme to allow concurrent reads and writes.
-
-# Locking in MongoDB
-
-## Reader Writer Locks per Database
-
-* Each MongoDB database has a reader writer lock.
-* There is an in memory map that allows one to find the reader write lock for a database given the database name.
-* Queries on a collection in a database find the reader writer lock in the map given the database name, and acquire a read lock on the lock.
-* The lock is held until the query operation completes.
-* Writes to a collection in a database also find the reader writer lock in the map given the database name, and acquire a write lock on the lock.
-* The lock is held until the write operation completes.
-
-## The QLock
-
-* The qlock is a global lock that supports four locking levels.
-  * 'r' allows concurrent 'r', 'w', and 'R' locks; blocked by 'W' locks
-  * 'w' allows concurrent 'r' and 'w' locks; blocked by 'R' and 'W' locks
-  * 'R' allows concurrent 'r' and 'R' locks; blocked by 'w' and 'W' locks
-  * 'W' locks are exclusive, blocked by 'r', 'w', and 'R' locks
-* Queries on a collection acquire a read lock on the database's reader writer lock as described above.
-* In addition, an 'r' lock is acquired on the qlock.
-* Writes on a collection acquire a write lock on the database's reader write lock as described above.
-* In addition, a 'w' lock is acquired on the qlock.
-* Some operations in MongoDB need to lock out all other database operations.  They acquire an 'R' or 'W' lock on the qlock for these operations.
-
-## Index Creation
-
-## Questions
-
-* What happens, if anything, when a cache miss occurs WRT locking?
-  - A `PageFaultException` (I think that's the name) is thrown, and it's caught and retried by a loop like this higher up where the lock is taken:
-    ```c++
-    while (true) {
-        try {
-            Lock::DBRead lk(ns);
-            doSomething();
-            break;
-        } catch (PageFaultException &e) {
-            continue;
-        }
-    }
-    ```
-
-# Locking in Tokumon with database locks
-
-* The Tokutek fractal tree can handle concurrent reads and writes.
-* Locking in Tokumon will delegate row level locking to the fractal tree.
-* Tokumon will use the database's reader writer lock to allow concurrent access to the meta-data.
-* Since write operations typically do not change the meta-data, write operations will acquire read locks on the database's reader write lock, instead of write locks as in MongoDB.
+# TokuMon Locking Strategy
+* Delegate row level locking to the fractal tree's lock tree.
+* Take read lock on the database's reader writer lock when writing to a fractal tree.
+* Take the write lock on the database's reader writer lock when changing the database's meta-data.
 
 ## Implicit collection creation
 
@@ -81,6 +35,16 @@
 
 ## Index Creation
 
+## Changes
+* Insert
+* Update
+* Delete
+
+## Questions
+* Take read lock for write operations.  Check for collection.  Upgrade to write lock if collection does not exist?
+* Lock before transactions?
+* What meta-data needs the write lock?
+
 ## Drawbacks of database level locking
 These operations block out reads and write on the other collections in the same database.
 * Creating a collection takes the database's write lock.
@@ -88,9 +52,7 @@ These operations block out reads and write on the other collections in the same 
 * Creating an index takes the database's write lock.
 * Dropping an index takes the database's write lock.
 
-# Locking in Tokumon with database and collection locks
-
-# Design Alternatives
+## Design Alternatives
 * The fractal tree's lock tree could be used to transactionally manage meta-data locks.
 * These locks could be acquired and released as side effects of reading and writing rows in the namespace dictionary.
 * Alternately, these locks could be managed by the lock tree if APIs similar to BDB's lock APIs were supported.  
