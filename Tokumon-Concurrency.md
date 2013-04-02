@@ -10,6 +10,7 @@
   * http://github.com/leifwalsh/cortisol
 * Get profile data when running these benchmarks.
 * Create concurrent insert benchmark.
+  * Should support sequential and random keys.
 * Create concurrent delete benchmark.
 
 # The Performance Scaling Problem
