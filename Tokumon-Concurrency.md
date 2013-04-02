@@ -72,11 +72,13 @@ At this revision of tokumon, we have a bug where every index is clustering.  Thi
 In vanilla, the load speed was 22792.422844 inserts/s and the size was 1.2G.
 In tokumon, the load speed was 15092.933327 inserts/s and the size was 238M.
 
-[[images/tokumon-concurrency-inmem-pq.png]]
+We ran the tokumon benchmarks again at revision 0626f30 (post lock breakup).  This time, the load speed was 26245.151444 inserts/s and the size was 170M.
 
-[[images/tokumon-concurrency-inmem-upd.png]]
+[[images/tokumon-concurrency-inmem-pq-post-breakup.png]]
 
-[[images/tokumon-concurrency-inmem-sav.png]]
+[[images/tokumon-concurrency-inmem-upd-post-breakup.png]]
+
+[[images/tokumon-concurrency-inmem-sav-post-breakup.png]]
 
 ## Out-of-memory
 
