@@ -41,6 +41,7 @@ $ emacs src/whatever
 $ scons something
 $ git add src/whatever
 $ git commit -m "fixing nasty-bug-1"
+```
 3. Merge this bugfix to all affected minor version branches, including master if it's affected:
 ```sh
 $ git checkout releases/3.1
