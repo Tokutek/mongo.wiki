@@ -22,6 +22,11 @@ The `master` branch is considered to be a prerelease of the least unreleased min
 
 For each minor version `X.Y`, there is a branch `releases/X.Y` that was branched from master at version `X.Y.0-rc.0`, and contains the history of patches, version bumps, and tags for all patch versions in that series.
 
+### NEWS file
+
+We provide a [NEWS file](http://github.com/Tokutek/mongo/blob/master/distsrc/NEWS) that contains a user-friendly log of changes for each version.  It's best to update this with new features before making a new release branch, preferably as the features are added.  The NEWS file is in [asciidoc][asciidoc] format.
+
+[asciidoc]: http://www.methods.co.nz/asciidoc/ "AsciiDoc"
 [semver]: http://semver.org "Semantic Versioning"
 
 ## Release process
