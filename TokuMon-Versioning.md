@@ -50,6 +50,7 @@ $ git checkout releases/3.4
 $ git merge bugs/nasty-bug-1
 $ git checkout master
 $ git merge bugs/nasty-bug-1
+$ git push origin releases/3.1; git push origin/releases/3.4; git push origin master
 ```
 4. For each minor version, make a `-rc.0` version bump, including a tag, and do a full build and test (see [[Testing]]).
 ```sh
@@ -58,6 +59,7 @@ $ emacs src/mongo/util/version.cpp  # change "3.1.7" to "3.1.8-rc.0"
 $ git add src/mongo/util/version.cpp
 $ git commit -m "2.2.0-tokutek-3.1.8-rc.0"
 $ git tag -a -m "2.2.0-tokutek-3.1.8-rc.0" 3.1.8-rc.0
+$ git push origin releases/3.1; git push origin refs/tags/3.1.8-rc.0
 $ # ... same for releases/3.4
 ```
 5. If the release candidates don't pass, fix them in `bugs/nasty-bug-1` and return to step 3, this time making `-rc.1`.
@@ -68,9 +70,11 @@ $ emacs src/mongo/util/version.cpp  # change "3.1.8-rc.0" to "3.1.8"
 $ git add src/mongo/util/version.cpp
 $ git commit -m "2.2.0-tokutek-3.1.8"
 $ git tag -a -m "2.2.0-tokutek-3.1.8" 3.1.8
+$ git push origin refs/tags/3.1.8
 $ emacs src/mongo/util/version.cpp  # change "3.1.8" to "3.1.9-pre-"
 $ git add src/mongo/util/version.cpp
 $ git commit -m "2.2.0-tokutek-3.1.9-pre-"
+$ git push origin releases/3.1
 $ # ... same for releases/3.4
 ```
 
@@ -89,10 +93,12 @@ $ emacs src/mongo/util/version.cpp  # change "3.5.0-pre-" to "3.5.0-rc.0"
 $ git add src/mongo/util/version.cpp
 $ git commit -m "2.2.0-tokutek-3.5.0-rc.0"
 $ git tag -a -m "2.2.0-tokutek-3.5.0-rc.0" 3.5.0-rc.0
+$ git push origin releases/3.5; git push origin refs/tags/3.5.0-rc.0
 $ git checkout master
 $ emacs src/mongo/util/version.cpp  # change "3.5.0-pre-" to "3.6.0-pre-"
 $ git add src/mongo/util/version.cpp
 $ git commit -m "2.2.0-tokutek-3.6.0-pre-"
+$ git push origin master
 ```
 3. Continue working on `releases/3.5`, building and testing, adding fixes on a `bugs/` branch that get merged to both `master` and `releases/3.5`, and adding new release candidates until all tests pass.
 4. Do one more version bump to `3.5.0` and tag it, then do a bump to `3.5.1-pre-` to get ready for the first patch release.
