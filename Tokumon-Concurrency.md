@@ -2,9 +2,6 @@
 
 # The Project
 
-* Write wiki documenting this design.
-* Redo write operations to use read locks rather than write locks.
-* Retry write operations with a write lock when it needs to create a collection.
 * Create concurrent query benchmark.  Add uncompressible data. Run out of memory.
 * Create concurrent update benchmark.  Add invariant for correctness testing.
   * http://github.com/leifwalsh/cortisol
