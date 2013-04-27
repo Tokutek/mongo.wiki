@@ -21,7 +21,7 @@ At a high level, vanilla MongoDB replication works as follows:
 
 First, some notes on the data:
  - On the primary, the replication data is stored in a collection that is called the opLog. This is the first big difference between MySQL and MongoDB. In MySQL, the master stores replication data in flat files called the binary log. In MongoDB, this information is stored in another dictionary. Using this in TokuMon, that means writing to the opLog can be done with the same transaction that does the actual work, so keeping the opLog consistent with the state of collections is trivial. In MySQL, two-phase commit is required.
- - The replication is basically row based replication. Individual inserts, updates, and deletes are replicated. If an update statement updates 100 rows, then 100 individual entries are placed in the opLog.
+ - The replication is basically row based replication. Individual inserts, updates, and deletes are replicated. If an update statement updates 100 rows, then 100 individual entries are placed in the opLog. For updates and deletes, I don't think they log the entire row, just the id field and the necessary deltas.
  - Because statements are not transactional, statements write to the opLog as they modify collections. If a crash or error occurs, then nothing is rolled back. What MongoDB ensures is that the state of the opLog reflects the data in the collections.
  - The locking that protects access to the opLog is a database-level lock. In vanilla MongoDB, all collections are protected by a database-level lock.
 
@@ -31,15 +31,15 @@ When data is inserted into a primary, the following happens:
 
 As far as the system goes, that data is now in MongoDB. It is yet to be durable and may dissappear on a crash, but the data exists and will not be automatically rolled back.
 
-As data is inserted, somehow threads are aware that there is now new data to be sent to secondaries. I (Zardosht) don't know the exact details of how this is done on the primary, but I don't think it matters. By hook or by crook, data gets sent to secondaries. This is the "long-polling tailable cursor" magic.
+As data is inserted, threads are made aware that there is now new data to be sent to secondaries. This is the "long-polling tailable cursor" magic.
 
-Secondaries in MongoDB maintain and use the opLog similar to how MySQL slaves use a relay log. They use it to store replication data that needs to be applied on the secondary. As data is stored in the secondary's opLog, notifications are sent to the primary to say the data has been stored, but not necessarily applied to the secondary's collections. When users run getLastError() with a write concern asking to ensure that data has been replicated to secondaries, this is the assurance they have. They are not assured that the data is queryable on the secondary, they are simply assured that the data is on the secondary and will eventually be queryable.
+Secondaries in MongoDB do not have the equivalent of a relay log. As data comes in, they place it in an in-memory queue. As data is stored in the queue, secondaries use multiple threads to apply data to the collections in parallel and to the oplog. The parallelism is on a per-collection or per database basis. They can do this because they do not have multi statement transactions that touch multiple collections. Leif doesn't know how this per-collection parallelism works with the per-database locking they have. It may be done on a per-database basis. Zardosht is not sure anymore.
 
-Secondaries also have multiple threads applying data that appears in the secondary's opLog in parallel. The parallelism is on a per-collection basis. They can do this because they do not have multi statement transactions that touch multiple collections. Leif doesn't know how this per-collection parallelism works with the per-database locking they have.
+As data is applied, notifications are sent to the primary to say the data has been stored. When users run getLastError() with a write concern asking to ensure that data has been replicated to secondaries, this is the assurance they have.
 
 Here are some nice design properties that they have:
- - At any given point in time, primaries and secondaries can point to a location in the opLog to note what data their opLog has and what data their collection has. There are no gaps.
- - Upon coming up from a crash, there are no gaps in their opLog. If A comes before B before the crash, and B survives the crash, then A also survived the crash.
+ - At any given point in time, primaries and secondaries can point to a location in the opLog to note what data their opLog has and what data their collection has. There are no gaps. <-- Note, Zardosht is not sure of this anymore.
+ - Upon coming up from a crash, there are no gaps in their opLog. If A comes before B before the crash, and B survives the crash, then A also survived the crash. <-- Note, Zardosht is not sure of this anymore, either.
  - Because they are not transactional, MongoDB does not get screwed by a large update statement the way that MySQL does with row based replication. Yes, much data is written to the opLog, but because they write it as they do the work, there is not a large stall at the end of the transaction to replicate all of the data the way there is with MySQL.
 
 ### Creating a secondary
@@ -193,13 +193,13 @@ Now let's address another question: what happens with the old primary that crash
 
 The answer depends on the state of the data in the old primary after recovering from a crash. When a primary fails over to a secondary, some data that was committed on the primary may have never made it to the secondary that was promoted. If none of that data persists on the old primary after recovery, then the old primary can seamlessly step in as a secondary. However, if any of that data is on the old primary, then the primary must rollback that data before it can step in as a secondary, to put itself in sync with the new primary.
 
-Here is where we may have an enterprise feature: point in time recovery. If we can identify a spot in the old primary's opLog to rollback to, then with point in time recovery, we play the opLog backwards, deleting elements from the opLog while reversing the operations it has stored, until we get to a point in the opLog where the old primary can be integrated as a secondary. Although, given the fact that MongoDB has some rollback, maybe this is not an enterprise feature.
+If we can identify a spot in the old primary's opLog to rollback to, then with point in time recovery, we play the opLog backwards, deleting elements from the opLog while reversing the operations it has stored, until we get to a point in the opLog where the old primary can be integrated as a secondary. Although, given the fact that MongoDB has some rollback, maybe this is not an enterprise feature.
 
 Another challenge we have is being able to identify the point in the old primary's opLog we need to rollback to, or to verify whether rollback is necessary.
 
-Here is how we address this challenge. Define the GTID to be two 8 byte integers, (primarySeqNumber, GTSeqNumber). The primarySeqNumber changes ONLY when the primary changes. This includes restarts of the primary, or switching to another machine via failover. The GTSeqNumber increases with each transaction. So, if we see GTIDs of (10, 100), (10, 101), (10, 102), (11, 0), (11, 1), (11, 2) ... where (10) and (11) are the only values for (primarySeqNumber), we know there was a failover or restart between (10, 101) and (11, 0). The idea is that no GTID in the system will ever be assigned twice.
+Here is how we address this challenge. Define the GTID to be two 8 byte integers, (primarySeqNumber, GTSeqNumber). The primarySeqNumber changes ONLY when the primary changes. This includes restarts of the primary, or switching to another machine via failover. The GTSeqNumber increases with each transaction. So, if we see GTIDs of (10, 100), (10, 101), (10, 102), (11, 0), (11, 1), (11, 2) ... where (10) and (11) are the only values for (primarySeqNumber), we know there was a failover or restart between (10, 101) and (11, 0). The idea is that no GTID in the system will ever be assigned twice. We also store a hash in each oplog entry that is function of the previous operation and the contents of this operation.
 
-Taking an old primary, we can examine the GTIDs at the end of its opLog, and scan backwards from the minumum uncommitted GTID saved in replInfo until we find one that shows up in both the old primary and new primary. Once we find the greatest GTID that shows up in the old primary and the new primary, we have found our point in time where we must rollback to. Once we rollback to this point in time, we can integrate the old primary as a slave.
+Taking an old primary, we can examine the GTIDs at the end of its opLog, and scan backwards until we find one that shows up in both the old primary and new primary. Once we find the greatest GTID that shows up in the old primary and the new primary, we have found our point in time where we must rollback to. Once we rollback to this point in time, we can integrate the old primary as a slave.
 
 ### Parallel Secondaries, Applying the OpLog
 
@@ -207,7 +207,7 @@ MySQL 5.6 introduced parallel slave replication. MongoDB also has threads runnin
  - https://lists.launchpad.net/maria-developers/msg04837.html <-- argument for making the master give information on how parallel an item can be
  - https://mariadb.atlassian.net/browse/MDEV-26 <-- MariaDB GTID design
 
-I (Zardosht) will do more research and fill this piece with more information.
+I (Zardosht) will do more research and fill this piece with more information. As of now, this piece is not designed.
 
 ## Point in Time Recovery (has important implications)
 
