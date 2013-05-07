@@ -16,6 +16,10 @@ First, some background.  A migration in MongoDB is a multi-stage process:
    can be multiple migrations in-flight in the same sharded cluster at
    once, my guess is yes.
 
+   Since there can be only one balancer running at a time, I think that
+   means there can be only one migration happening anywhere in the cluster
+   at one time.
+
 2. A distributed lock is taken called `"migrate-" + <min>` on the config
    server.  With the lock held, the donor then checks that the information
    on the config server is correct.
@@ -73,7 +77,7 @@ First, some background.  A migration in MongoDB is a multi-stage process:
        which has something to do with `setShardVersion`.  TODO: figure
        this out.
 
-    2. We "forget" that we own that chunk with
+    2. We take a `DBWrite` lock and "forget" that we own that chunk with
        `shardingState.donateChunk()` (but we haven't told the config
        server yet, this will cause any more modifications from a mongos to
        get writebacks, which may keep hitting us for a while until we
@@ -97,7 +101,11 @@ First, some background.  A migration in MongoDB is a multi-stage process:
        bump the version number and update the shard where the chunk is
        located.  There's some amount of extra waiting and querying that
        can happen to make sure the config server update goes through, we
-       won't need it.
+       won't need it.  If any two config servers have information that
+       isn't in sync, the mongos will fail to start and you have to get
+       them back in sync manually
+       (https://jira.mongodb.org/browse/SERVER-5414).  So we probably
+       don't have to do anything special with 2PC here.
 
     5. Now we exit the critical section.  Again, TODO: figure this out.
 
@@ -108,3 +116,31 @@ First, some background.  A migration in MongoDB is a multi-stage process:
    can probably avoid doing in TokuDS.  We also can just go ahead and do
    the deletions since any cursors should be using snapshot or
    serializable transactions anyway.
+
+# Migrations in TokuDS
+
+The process for TokuDS is mostly the same.  The major difference is that
+our logging is different due to transactions, and that we're faster and
+more concurrent so we shouldn't need a lot of their "sleep a lot and wait
+a lot" stuff to lower the impact of migrations.
+
+## Transactions
+
+First, assume we don't support multi-statement transactions on a sharded
+collection.  It may be easier for now to assume we don't support
+multi-statement transactions through a mongos at all, so let's just do
+that.  This gives us the property that all modifications are done within
+the scope of a transaction which is entirely protected by at least a
+`DBRead` lock.
+
+Since we take a `DBWrite` lock in order to call `donateChunk`, this gives
+us a point in time when nobody else is writing to the collection (and
+after this point, anyone that tries to will get a writeback).  As long as
+we only call `logOpForSharding` on committed data, anything that's going
+to commit must do so before `donateChunk` and nothing can happen after, so
+this is a consistent snapshot.
+
+So to handle `logOpForSharding` and `_transferMods`, all we need to do is
+hook up the logging framework that logs on root transaction commit to
+`migrateFromStatus::logOp()` and make sure it logs things in the right
+format, and also get `migrateStatus::apply()` in sync with those changes.
