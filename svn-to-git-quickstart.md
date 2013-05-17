@@ -9,7 +9,7 @@ Quick instructions for getting up to speed with git.  There are plenty of tutori
   - create a branch and switch to it at the same time with `git checkout -b 7000`
 * `cd ../../trunk` => `git checkout master`
 * `svn merge -rXXX:HEAD ../branches/7000 .` => `git merge 7000`
-* incorporating changes on master (trunk) into a branch (in svn, this would be create 7000b from trunk, and merge 7000 onto 7000b) => `git checkout master; git pull; git checkout 7000; git rebase master`
+* incorporating changes on master (trunk) into a branch (in svn, this would be create 7000b from trunk, and merge 7000 onto 7000b) => `git checkout master; git pull; git checkout 7000; git rebase master` (if you want to rebase) or `git checkout master; git pull; git checkout 7000; git merge master` (if you want to merge recent things from master into 7000)
 
 Probably the biggest differences between git and svn are these three:
 
