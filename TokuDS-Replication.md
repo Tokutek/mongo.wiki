@@ -1,6 +1,6 @@
-This document describes the user experience and behavior of replication in TokuMon.
+This document describes the user experience and behavior of replication in TokuDS.
 
-# TokuMon Replication
+# TokuDS Replication
 
 First, quick glossary of how some terms relate between MongoDB and MySQL (going from MongoDB -> MySQL):
  - collection = table
@@ -20,7 +20,7 @@ At a high level, vanilla MongoDB replication works as follows:
 ### Simple Replication
 
 First, some notes on the data:
- - On the primary, the replication data is stored in a collection that is called the opLog. This is the first big difference between MySQL and MongoDB. In MySQL, the master stores replication data in flat files called the binary log. In MongoDB, this information is stored in another dictionary. Using this in TokuMon, that means writing to the opLog can be done with the same transaction that does the actual work, so keeping the opLog consistent with the state of collections is trivial. In MySQL, two-phase commit is required.
+ - On the primary, the replication data is stored in a collection that is called the opLog. This is the first big difference between MySQL and MongoDB. In MySQL, the master stores replication data in flat files called the binary log. In MongoDB, this information is stored in another dictionary. Using this in TokuDS, that means writing to the opLog can be done with the same transaction that does the actual work, so keeping the opLog consistent with the state of collections is trivial. In MySQL, two-phase commit is required.
  - The replication is basically row based replication. Individual inserts, updates, and deletes are replicated. If an update statement updates 100 rows, then 100 individual entries are placed in the opLog. For updates and deletes, I don't think they log the entire row, just the id field and the necessary deltas.
  - Because statements are not transactional, statements write to the opLog as they modify collections. If a crash or error occurs, then nothing is rolled back. What MongoDB ensures is that the state of the opLog reflects the data in the collections.
  - The locking that protects access to the opLog is a database-level lock. In vanilla MongoDB, all collections are protected by a database-level lock.
@@ -76,7 +76,7 @@ There are many subtleties in this process, but for a high-level overview:
 
 Note that this design relies on idempotency. MongoDB claims that the primary coming up and having invalid data like this is a rare scenario.
 
-## TokuMon Replication Design
+## TokuDS Replication Design
 
 There are four big challenges that we need to address:
  - running replication on the primary with our own opLog. This involves writing data to the opLog that reflects the state of collections and sending it over to the secondary.
@@ -86,7 +86,7 @@ There are four big challenges that we need to address:
 
 Here are our high level design goals:
  - to be as parallel as possible, with as little mutex contention as possible
- - to be as transactional as possible. If we are to provide Tokumon users transactional semantics of any kind, then the replication system ought to honor it.
+ - to be as transactional as possible. If we are to provide TokuDS users transactional semantics of any kind, then the replication system ought to honor it.
 
 Let's start digging into each of these items.
 
@@ -94,7 +94,7 @@ Let's start digging into each of these items.
 
 For the purposes of this section, let's disregard how we get a secondary initially sycned up with a primary, and just assume that it is possible.
 
-Arguably the biggest difference between TokuMon and MongoDB is that TokuMon is transactional. Individual statements are atomic. The opLog must reflect that. So, if a statement does 100 updates successfully, then all 100 should show up in the opLog, and if the statement fails, then none of them should end up in the opLog. Here is what we do:
+Arguably the biggest difference between TokuDS and MongoDB is that TokuDS is transactional. Individual statements are atomic. The opLog must reflect that. So, if a statement does 100 updates successfully, then all 100 should show up in the opLog, and if the statement fails, then none of them should end up in the opLog. Here is what we do:
  - as a transaction does work, all operations are logged in a buffer local to the transaction. If the buffer gets too big, then its contents will spill into another dictionary, call it the localOpRef (for local operations reference) dictionary, so we don't overuse memory.
  - When the transaction is ready to commit, the transaction gets a global transaction ID (GTID) from a GTID Manager. GTID's are handed out in increasing order. This GTID will identify this transaction on all machines in the replica set, now and forever.
  - The key in the oplog dictionary is prefixed by the GTID.
@@ -113,7 +113,7 @@ Here is how we do this. At all times, the GTID manager maintains the minimum GTI
 
 Note that this above rule is slightly tweaked when discussing crash safety and automatic failover, but the basic idea is the same.
 
-Let's discuss the benefits and drawbacks of this system. The big benefit is transactions can write to the oplog in parallel. The only serialized piece (at the TokuMon layer) is the GTID generation. The drawback is that large transactions may suck. They cause replication lag, because a large transaction will cause a lot of data to be transferred after commit, and because currently the commit of a TokuDB transaction that does a lot of work takes a long time. Because replication is row-based, large transactions cause lots of bandwidth and disk usage. In the future, if necessary, we shift a bunch of the work done at the TokuDB layer onto background threads to reduce latency. MongoDB does not have the lag issue, because they are not transactional. They write to and replicate data as it is written to the opLog, not waiting for any transaction or statement to complete. Large transactions behave better than binary logging in MySQL in this way. On the primary, a large transaction will not stall other transactions by blocking access to the opLog, whereas in MySQL, a large transaction will block access to the binary log.
+Let's discuss the benefits and drawbacks of this system. The big benefit is transactions can write to the oplog in parallel. The only serialized piece (at the TokuDS layer) is the GTID generation. The drawback is that large transactions may suck. They cause replication lag, because a large transaction will cause a lot of data to be transferred after commit, and because currently the commit of a TokuDB transaction that does a lot of work takes a long time. Because replication is row-based, large transactions cause lots of bandwidth and disk usage. In the future, if necessary, we shift a bunch of the work done at the TokuDB layer onto background threads to reduce latency. MongoDB does not have the lag issue, because they are not transactional. They write to and replicate data as it is written to the opLog, not waiting for any transaction or statement to complete. Large transactions behave better than binary logging in MySQL in this way. On the primary, a large transaction will not stall other transactions by blocking access to the opLog, whereas in MySQL, a large transaction will block access to the binary log.
 
 ### Creating Secondaries
 
