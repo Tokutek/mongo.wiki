@@ -124,7 +124,7 @@ Here is how we select that point. On a background thread on the primary, once ev
 
 With this data, making a hot backup be a secondary seems simple. Just take the hot backup, plug it in as a secondary, and start replication from this recorded point.
 
-Now suppose we are not using hot backup. Here is an alternative algorithm:
+Now suppose we are not using hot backup. Here is an alternative algorithm to creating a secondary:
  - Make a snapshot transaction on the primary.
  - grab lock tree locks on metadata dictionaries to ensure collections cannot be modified, as adding/dropping collections/indexes may cause issues. TokuDB fileops is not MVCC. If there is a race condition between these first two steps, I am sure something can be done to address it. We won't speculate on that here.
  - Copy the opLog, replInfo dictionary, and all collections over to the secondary
@@ -136,7 +136,7 @@ For this section, let's presume that secondaries MAY do work in parallel, but we
 
 Here is how a secondary works:
  - one thread gets a GTID and data from the primary and transactionally writes it to the opLog.
- - when the transaction commits, the data is now considered to be on secondary, and any secondary write concern that the primary may have with respect to that GTID
+ - when the transaction commits, the data is now considered to be on secondary, and any secondary write concern that the primary is waiting on with respect to that GTID is satisfied
  - another thread notices added GTIDs and spawns threads to apply them to collections. By some algorithm, assume some GTIDs may be applied to collections in parallel. This implies that GTIDs may be committed to collections out of order.
 
 Because clients can only do read queries on secondaries, there are several optimizations we can perform on slaves for writes:
