@@ -7,7 +7,6 @@ First, quick glossary of how some terms relate between MongoDB and MySQL (going 
  - primary = master
  - secondary = slave
  - opLog = binary log for master
- - opLog = relay log for slave (opLog does two things!)
 
 At a high level, vanilla MongoDB replication works as follows:
  - Replication setups, called replica sets, have one primary instance and multiple secondary instances.
@@ -37,9 +36,9 @@ Secondaries in MongoDB do not have the equivalent of a relay log. As data comes 
 
 As data is applied, notifications are sent to the primary to say the data has been stored. When users run getLastError() with a write concern asking to ensure that data has been replicated to secondaries, this is the assurance they have.
 
-Here are some nice design properties that they have:
- - At any given point in time, primaries and secondaries can point to a location in the opLog to note what data their opLog has and what data their collection has. There are no gaps. <-- Note, Zardosht is not sure of this anymore.
- - Upon coming up from a crash, there are no gaps in their opLog. If A comes before B before the crash, and B survives the crash, then A also survived the crash. <-- Note, Zardosht is not sure of this anymore, either.
+Here are some design properties that they have:
+ - MongoDB's oplog is idempotent. Idempotency has been very tricky for them to get right, but they rely on it. They use idempotency to deal with being non-transactional. 
+ - Upon coming up from a crash, (I thin) they use idempotency to fill gaps in their opLog. If they have gaps in their opLog, they find a safe point known to have no gaps before it, and start replicating from there. If some data gets replicated twice, that is ok, because they rely on idempotency.
  - Because they are not transactional, MongoDB does not get screwed by a large update statement the way that MySQL does with row based replication. Yes, much data is written to the opLog, but because they write it as they do the work, there is not a large stall at the end of the transaction to replicate all of the data the way there is with MySQL.
 
 ### Creating a secondary
