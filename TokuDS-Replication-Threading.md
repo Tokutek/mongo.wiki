@@ -70,6 +70,7 @@ Now the more complicated ones:
  - RS_FATAL <-- done in the following scenarios:
   - while replication is running, if we see a machine cannot sync off of anyone because it is too stale (this is different that vanilla MongoDB, which goes into recovering mode when too stale), or if rollback fails
   - if something bad happens when loading a config.
+  - if something bad happens during startup
 
 The following states are defined, but a machine cannot be in these states. These are states that of other machines in the system:
  - RS_DOWN <-- the machine is down or inaccessible
@@ -83,4 +84,41 @@ The following threads can stop replication:
  - setMaintenanceMode command
  - manager when it calls blockSync due to an authIssue
 
+Places we care about if we are fatal:
+ - opsync thread, before starting to do something
+ - tryToGoLiveAsASecondary does a no-op if we are fatal
 
+So now let's talk about the threading of the system.
+
+### POSSIBLE Mongo Bugs
+
+These are POSSIBLE bugs I see by doing reviewing vanilla MongoDB's code. This is as of May 27th, 2013, vanilla MongoDB master. I don't have proof as to whether they are actual bugs.
+
+#### Possible Bug 1
+From an email I sent to the mongodb-dev group:
+In Command::execCommand, the code that checks if a command can run on the given machine seems to be:
+{{{
+        bool canRunHere =
+            isMaster( dbname.c_str() ) ||
+            c->slaveOk() ||
+            ( c->slaveOverrideOk() && ( queryOptions &
+QueryOption_SlaveOk ) ) ||
+            fromRepl;
+}}}
+
+This bool is evaluated before any locking occurs for the command (assuming locking is needed). ReplSetImpl::relinquish() protects the transition of a machine from RS_PRIMARY to RS_SECONDARY with a global write lock.
+
+What is to stop the following from happening:
+ - a command foo executes canRunHere while the machine is still the primary
+ - canRunHere evaluates to true
+ - the machine then transitions from primary to secondary
+ - command foo then grabs its appropriate lock (read or write), and proceeds to run the command on a secondary, even though it may not be allowed to do so.
+
+#### Possible Bug 2
+There seem to be races between the replSetMaintenance command and machines transitioning from secondary->primary. Take the following example:
+ - assumePrimary() called on thread 1
+ - before verify( iAmPotentiallyHot() );, a replSetMaintenance command executes transitioning the secondary to recovering. This should cause a crash.
+ - after the verify, but before the global lock is grabbed, the machine may still go into recovering mode. Seems like a bug according to their rules.
+
+### Possible Bug 3
+In ReplSetImpl::assumePrimary(), they call replset::BackgroundSync::get()->stopReplicationAndFlushBuffer() to stop replication. This stops replication by setting the _pause variable to true. What is to stop the producer thread from continuing and setting _pause back to false (via BackgroundSync::_producerThread())? There is a window in between when they stop replication and flush buffer and before they assume the primary where it looks like replication could kick start again.
