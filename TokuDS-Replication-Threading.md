@@ -76,3 +76,11 @@ The following states are defined, but a machine cannot be in these states. These
  - RS_UNKNOWN <-- not sure
 
 A machine never thinks its own state is RS_DOWN or RS_UNKNOWN, but it may think that the state of some other machine in the replica set is down or unknown.
+
+The following threads can stop replication:
+ - threads that want to become the primary
+ - manager when it notices we have a new config
+ - setMaintenanceMode command
+ - manager when it calls blockSync due to an authIssue
+
+
