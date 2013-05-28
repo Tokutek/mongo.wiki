@@ -155,3 +155,26 @@ In ReplSetImpl::assumePrimary(), they call replset::BackgroundSync::get()->stopR
 
 ### Possible Bug 4
 In ReplSetImpl::setMaintenanceMode, they simply increment _maintenanceMode and do not wait for replication to stop. SyncTail will eventually notice that they are not a secondary and stop trying to apply data. I think that means that replication can still be running for a bit even when the machine is in the recovery state. Ops may still be getting applied. I don't think ops are flushed either. I don't know what impact this has on the system.
+
+### Possible Bug 5
+Take the following scenario:
+ - A is primary, B is secondary, and a bunch of other secondaries exist to ensure that a majority can elect someone.
+ - A disconnects, but has yet to notice it's disconnected, so it does not relinquish
+ - B gets voted primary
+ - B accepts a write and replicates it to a majority of the set, hence satisfying write concern of majority
+ - A reconnects
+ - B recognizes that there are two primaries and relinquishes itself
+ - A continues being primary
+ - when B, and all other secondaries, start syncing from A, they rollback the operation that was accepted and replicated by B
+
+We now have a write that has theoretically been replicated to a majority of the set, but has been rolled back.
+
+The problem is that the resolution of seeing multiple primaries is a bit arbitrary. I don't have a good solution to this.
+
+### Possible Bug 6
+Similar to above. But suppose A and B cannot see each other. They can see everyone else in the set, but not each other. I don't see any code that will force A or B to stepdown. This is because the manager will not send a stepdown command to one of the primaries. The manager will only step itself down if it sees that it is a primary, another machine is also a primary, and its id is greater than the other machine's id.
+
+### Possible Bug 7
+This is likely not a bug.
+
+When rollback runs, a global write lock is grabbed to place the machine in the rollback state, but existing cursors are not invalidated. Maybe this invalidation automatically happens as they modify the oplog?
