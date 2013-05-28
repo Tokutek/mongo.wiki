@@ -1,0 +1,78 @@
+This document is mainly for Zardosht to get his thoughts on TokuDS replication threading down on paper.
+
+# TokuDS Replication Threading
+
+At a high level, replication gets started up as follows:
+ - The main thread calls startReplication
+ - Necessary variables in txn_context.cpp and oplog.cpp are initialized (namely, pointers to oplog related functions)
+ - spawns thread to do startReplSets
+ - The background thread takes over, via startReplSets. Everything below happens on a background thread.
+ - creates an instance of ReplSet theReplSet,
+ - construction of this hangs until we can load a config. Either a config is already saved in the local.system.replset collection and is loaded immedietely, or it sleeps every 10 seconds until it can find a config. It does this by calling loadConfig in the constructor.
+ - after construction, ReplSetImpl::_go runs. What follows below is from ReplSetImpl::_go.
+ - GTIDManager is initialized based on what is found in the oplog (if anything).
+ - change state to RS_STARTUP2
+ - Manager is started up. The manager is responsible for the following:
+  - processing heartbeats from other machines in the config
+  - running elections
+  - processing new configs
+  All work that a manager does is serialized on a queue, so there are no race conditions of two different heartbeats somehow kicking off an election.
+ - if this machine is the only machine in the config, it starts up as primary
+ - otherwise, it runs initial sync. Initial sync may do the following, based on the state of the machine:
+  - do a full initial sync, if the oplog is empty
+  - attempt to fill in gaps at the end of the oplog, if the oplog is non-empty and fastsync was passed. This is the case where we are making a secondary from a backup
+  - look at the end (or some entries near the end) of the oplog to see if anything in the oplog has yet to be applied to collections.
+ - start the following background threads:
+  - opSync/producer (naming in code is not consistent) <-- responsible for reading data off another machine and writing it to the oplog.
+  - applier <-- responsible for applying data just written to the oplog to collections, and updating the oplog to state that the data has been applied
+  - updateReplInfo <-- every second, writes the minLiveGTID and minUnappliedGTID to local.replInfo
+  - purgeOplog <-- responsible for periodically removing data from the oplog
+  - ghost <-- responsible for percolating the location of other secondaries that are tailing this machine to satisfy write concern
+ - Now, we are ready to start up the machine as a secondary. We start it up.
+
+Arbiters do a subset of this work, basically, they never do ANYTHING necessary for secondaries, including starting its threads and writing any data. Once a machine has become an arbiter, it must remain an arbiter. A reconfig cannot change a machine from arbiter to secondary or vice-versa.
+
+To recap, here are the background threads:
+ - manager
+ - opsync/producer
+ - applier
+ - updateReplinfo
+ - purgeOplog
+ - ghost
+
+Note that the combination of opsync and applier make up "replication". If those threads are running, then we consider replication to be running. If those threads are sleeping, then replication is not running. So, when a machine is a primary, replication is not running, meaning those two threads are sleeping and not doing anything.
+
+Now let's review the states a machine can be in, and how they may get into those states, starting with the easy ones:
+ - RS_STARTUP <-- when creating an instance of ReplSet
+ - RS_STARTUP2 <-- during initial sync on startup, mentioned above
+ - RS_ARBITER <-- This is the state arbiters are in, as long as the machine is in the replica set. We transition from RS_STARTUP2 -> RS_ARBITER for arbiter machines, and always stay that way unless a reconfig takes us out of the replica set.
+
+Now the more complicated ones:
+ - RS_SHUNNED <-- if a reconfig shows we are no longer in the replica set, we change the state to RS_SHUNNED and wait for a new config (via loadConfig) to put us back into the replica set.
+ - RS_PRIMARY <-- The machine is a primary. This can happen as follows:
+  - during startup, we notice we are the only machine in the set
+  - an election, run on the manager thread.
+  - during a reconfig, we step down to do the reconfig, and then we take back the primary if the reconfig was simple. See ReplSetImpl::initFromConfig
+ - RS_SECONDARY <-- we are a machine running replication (with exception of a temporary stepdown in loadFromConfig, not a big deal, I probably ought to add a new state for that, as it really is temporary). Outside of that small screw case, here are the times we can become a secondary:
+  - after startup
+  - when a primary relinquishes itself, as it can happen in these cases:
+   - via a command
+   - manager decides we should relinquish, for a number of reasons(msgCheckNewState)
+   - consensus.cpp, if another machine is trying to elect itself and we agree (this is a weird case, and I would not be surprised if it goes away)
+  - when a machine is no longer in recovery mode. This can happen when:
+   - manager calls blockSync(false), when it does not see an auth issue
+   - the replSetMaintenance command sets _maintenanceMode, a counter, to 0.
+  - when a machine is no longer shunned, and a new config is set that brings the machine back into the replica set, we transition to RS_SECONDARY (or RS_RECOVERING)
+ - RS_RECOVERING <-- a machine is in RECOVERING mode if either it has been put into maintenance mode via the replSetMaintenance command, or the manager has noticed an auth issue and wants to block replication. The idea of RECOVERING mode is that replication should not and does not run. So, when a machine wants to transfer from RS_STARTUP2 or RS_SHUNNED to some other state, it cannot blindly convert to a secondary. We must check if the machine ought to be in RECOVERING. The threads that may transition a machine from RS_SECONDARY to RS_RECOVERING (a primary can never transition to recovering) are the following:
+  - replSetMaintenance command
+  - manager, as it sees an auth issue
+ - RS_ROLLBACK <-- this can only run when replication is running. So, anybody that needs to wait for replication to stop cannot see a machine in RS_ROLLBACK after replication has successfully stopped.
+ - RS_FATAL <-- done in the following scenarios:
+  - while replication is running, if we see a machine cannot sync off of anyone because it is too stale (this is different that vanilla MongoDB, which goes into recovering mode when too stale), or if rollback fails
+  - if something bad happens when loading a config.
+
+The following states are defined, but a machine cannot be in these states. These are states that of other machines in the system:
+ - RS_DOWN <-- the machine is down or inaccessible
+ - RS_UNKNOWN <-- not sure
+
+A machine never thinks its own state is RS_DOWN or RS_UNKNOWN, but it may think that the state of some other machine in the replica set is down or unknown.
