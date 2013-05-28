@@ -56,12 +56,12 @@ Now the more complicated ones:
  - RS_SECONDARY <-- we are a machine running replication (with exception of a temporary stepdown in loadFromConfig, not a big deal, I probably ought to add a new state for that, as it really is temporary). Outside of that small screw case, here are the times we can become a secondary:
   - after startup
   - when a primary relinquishes itself, as it can happen in these cases:
-   - via a command
-   - manager decides we should relinquish, for a number of reasons(msgCheckNewState)
-   - consensus.cpp, if another machine is trying to elect itself and we agree (this is a weird case, and I would not be surprised if it goes away)
+    - via a command
+    - manager decides we should relinquish, for a number of reasons(msgCheckNewState)
+    - consensus.cpp, if another machine is trying to elect itself and we agree (this is a weird case, and I would not be surprised if it goes away)
   - when a machine is no longer in recovery mode. This can happen when:
-   - manager calls blockSync(false), when it does not see an auth issue
-   - the replSetMaintenance command sets _maintenanceMode, a counter, to 0.
+    - manager calls blockSync(false), when it does not see an auth issue
+    - the replSetMaintenance command sets _maintenanceMode, a counter, to 0.
   - when a machine is no longer shunned, and a new config is set that brings the machine back into the replica set, we transition to RS_SECONDARY (or RS_RECOVERING)
  - RS_RECOVERING <-- a machine is in RECOVERING mode if either it has been put into maintenance mode via the replSetMaintenance command, or the manager has noticed an auth issue and wants to block replication. The idea of RECOVERING mode is that replication should not and does not run. So, when a machine wants to transfer from RS_STARTUP2 or RS_SHUNNED to some other state, it cannot blindly convert to a secondary. We must check if the machine ought to be in RECOVERING. The threads that may transition a machine from RS_SECONDARY to RS_RECOVERING (a primary can never transition to recovering) are the following:
   - replSetMaintenance command
