@@ -88,9 +88,39 @@ Places we care about if we are fatal:
  - opsync thread, before starting to do something
  - tryToGoLiveAsASecondary does a no-op if we are fatal
 
-So now let's talk about the threading of the system.
+So now let's talk about the threading of the system. And let's disgard arbiters. The system just knows if it is an arbiter and disables the background threads. There seem to be three "steady" states:
+ - running as primary (RS_PRIMARY)
+ - running as secondary (RS_SECONDARY, RS_ROLLBACK)
+ - loading a config (RS_SHUNNED)
+ - running in recovery mode
 
-### POSSIBLE Mongo Bugs
+Because we are not idempotent, and we want to run replication assuming there are no other writes happening in the system, we need to cleanly transition between these states. I don't think vanilla MongoDB does so. At the bottom of this document are possible vanilla MongoDB I see with state transitions. The bugs are probably benign, but because we are not idempotent, I don't want to risk any screwy behavior.
+
+What we want is as follows. When a machine is running as a secondary, replication is running. When a machine is loading a config, a primary, or in recovery mode, replication is not running. We want these state transitions to be clean.
+
+To do so, I added a new mutex, called the "stateChangeMutex". This mutex is used to cleanly transition between these steady states. The following hold the stateChangeMutex to run operations:
+ - trying to set a machine to recovery.
+ - loading a config
+ - running an election on the manager thread
+ - any command that wants to change these states (such as step down)
+
+Note that the transition from RS_SECONDARY -> RS_ROLLBACK -> RS_SECONDARY is NOT covered by this mutex, because this is only done while running replication, which should be encapsulated in the "running as secondary" steady state. What this does mean is that other threads must check the state of the machine AFTER stopping replication, and not before, because before, we may be in secondary/rollback, but after, who knows. We may be fatal if rollback fails.
+
+To protect against client threads running normal commands/queries/writes, these important state transitions should also hold a global write lock, and they do.
+
+Here are other locks of note:
+ - lock for multi statement transactions. If we want to do a transition at a time when we know there are not multi statement transactions being created, we use this lock. Needed for transitioning from primary to secondary, because the machine may have some write transactions that have yet to commit.
+ - repl set lock. This is used to serialize some repl set operations.
+
+The order of locks necessary:
+ - stateChangeMutex
+ - rslock
+ - multiStmtTransactionLock
+ - global write lock
+
+The fatal state is a funny state. Replication thread can go fatal, and loading a bad config can go fatal. Threads just need to be aware that a machine can be fatal and act accordingly. That means checking state of system after stopping replication.
+
+### POSSIBLE Vanilla Mongo Bugs
 
 These are POSSIBLE bugs I see by doing reviewing vanilla MongoDB's code. This is as of May 27th, 2013, vanilla MongoDB master. I don't have proof as to whether they are actual bugs.
 
