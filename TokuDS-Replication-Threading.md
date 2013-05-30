@@ -178,3 +178,20 @@ Similar to above. But suppose A and B cannot see each other. They can see everyo
 This is likely not a bug.
 
 When rollback runs, a global write lock is grabbed to place the machine in the rollback state, but existing cursors are not invalidated. Maybe this invalidation automatically happens as they modify the oplog?
+
+### Possible Bug 8
+The method Consensus::electCmdReceived is responsible for doing an
+actual election, after a round of replSetFresh commands tells us "this
+machine would make a good primary".
+
+I see in Consensus::electCmdReceived that a bunch of sanity checks are
+done before doing the actual election. Here is my question, why are
+the following sanity checks not also performed here, as they were in
+the replSetFreshCommand:
+ - that the hopeful primary's oplog position is ahead of
+theReplSet->lastOpTimeWritten
+ - that the hopefuly primary's oplog position is ahead of
+theReplSet->lastOtherOpTime()
+
+Can't this information change between the replSetFresh command and
+this call?
