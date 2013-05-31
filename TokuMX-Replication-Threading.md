@@ -1,6 +1,6 @@
-This document is mainly for Zardosht to get his thoughts on TokuDS replication threading down on paper.
+This document is mainly for Zardosht to get his thoughts on TokuMX replication threading down on paper.
 
-# TokuDS Replication Threading
+# TokuMX Replication Threading
 
 At a high level, replication gets started up as follows:
  - The main thread calls startReplication

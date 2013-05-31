@@ -1,4 +1,4 @@
-# TokuDS Versioning
+# TokuMX Versioning
 
 This document describes the process for versioning a new release and the ongoing procedures and workflows (branches and tags) around release engineering.
 

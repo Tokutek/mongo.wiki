@@ -1,4 +1,4 @@
-This wiki describes how migrations work in a sharded TokuDS system.
+This wiki describes how migrations work in a sharded TokuMX system.
 
 # Migrations in MongoDB
 
@@ -27,7 +27,7 @@ First, some background.  A migration in MongoDB is a multi-stage process:
 3. The donor sets up `migrateFromStatus` (using `MigrateStatusHolder`),
    which tracks all modifications to the chunk being migrated with calls
    to `logOpForSharding` (which goes down to `MigrateFromStatus::logOp`).
-   It is also used to calculate and store all the DiskLocs (for TokuDS,
+   It is also used to calculate and store all the DiskLocs (for TokuMX,
    PKs) in the chunk in sorted order so that during transfer we can read
    them in order off disk.
 
@@ -113,13 +113,13 @@ First, some background.  A migration in MongoDB is a multi-stage process:
    delete all the data from the donor within the bounds of the chunk,
    maybe on a background thread.  There's a lot of sleeping, waiting for
    replication, and doing things in small batches going on here that we
-   can probably avoid doing in TokuDS.  We also can just go ahead and do
+   can probably avoid doing in TokuMX.  We also can just go ahead and do
    the deletions since any cursors should be using snapshot or
    serializable transactions anyway.
 
-# Migrations in TokuDS
+# Migrations in TokuMX
 
-The process for TokuDS is mostly the same.  The major difference is that
+The process for TokuMX is mostly the same.  The major difference is that
 our logging is different due to transactions, and that we're faster and
 more concurrent so we shouldn't need a lot of their "sleep a lot and wait
 a lot" stuff to lower the impact of migrations.

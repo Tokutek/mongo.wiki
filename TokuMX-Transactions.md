@@ -1,5 +1,5 @@
 This wiki describes how transactions are represented and managed in
-TokuDS.
+TokuMX.
 
 # Transaction stack management
 

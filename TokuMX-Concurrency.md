@@ -1,4 +1,4 @@
-# TokuDS Concurrency (you're right, this is weird)
+# TokuMX Concurrency (you're right, this is weird)
 
 # The Project
 
@@ -14,7 +14,7 @@
 * Reads scale with client threads.  Reads take a read lock on database's reader writer lock.
 * Writes do not scale. Writes take a write lock on database's reader writer lock.
 
-# TokuDS Locking Strategy
+# TokuMX Locking Strategy
 * Delegate row level locking to the fractal tree's lock tree.
 * Take a read lock on the database's reader writer lock when reading a collection.
 * Take a read lock on the database's reader writer lock when writing a collection.
@@ -62,20 +62,20 @@ The in-memory tests used the following configuration:
 --compressibility 0.50
 ```
 
-We ran in-memory tests on vanilla mongodb 2.4.0 and tokuds at 31531af, using cortisol at 52ab434, on roadrunner (8 cores, 8GB RAM, 3x1TB RAID0 array).  Each test was 180 seconds, and each concurrency level was run twice.
+We ran in-memory tests on vanilla mongodb 2.4.0 and tokumx at 31531af, using cortisol at 52ab434, on roadrunner (8 cores, 8GB RAM, 3x1TB RAID0 array).  Each test was 180 seconds, and each concurrency level was run twice.
 
-At this revision of tokuds, we have a bug where every index is clustering.  This caused the load phase to be slower, and for updates and saves to be slower.
+At this revision of tokumx, we have a bug where every index is clustering.  This caused the load phase to be slower, and for updates and saves to be slower.
 
 In vanilla, the load speed was 22792.422844 inserts/s and the size was 1.2G.
-In tokuds, the load speed was 15092.933327 inserts/s and the size was 238M.
+In tokumx, the load speed was 15092.933327 inserts/s and the size was 238M.
 
-We ran the tokuds benchmarks again at revision 0626f30 (post lock breakup).  This time, the load speed was 26245.151444 inserts/s and the size was 170M.
+We ran the tokumx benchmarks again at revision 0626f30 (post lock breakup).  This time, the load speed was 26245.151444 inserts/s and the size was 170M.
 
-[[images/tokuds-concurrency-inmem-pq-post-breakup.png]]
+[[images/tokumx-concurrency-inmem-pq-post-breakup.png]]
 
-[[images/tokuds-concurrency-inmem-upd-post-breakup.png]]
+[[images/tokumx-concurrency-inmem-upd-post-breakup.png]]
 
-[[images/tokuds-concurrency-inmem-sav-post-breakup.png]]
+[[images/tokumx-concurrency-inmem-sav-post-breakup.png]]
 
 ## Out-of-memory
 
@@ -89,13 +89,13 @@ The out-of-memory tests used the following configuration:
 --compressibility 0.50
 ```
 
-The tests were run on lex2 (4 cores, 16GB RAM, single disk) on vanilla mongodb 2.4.1 and tokuds f3d68fc, using cortisol at df7cbb4.  Each test was for 180 seconds and run twice and averaged.
+The tests were run on lex2 (4 cores, 16GB RAM, single disk) on vanilla mongodb 2.4.1 and tokumx f3d68fc, using cortisol at df7cbb4.  Each test was for 180 seconds and run twice and averaged.
 
 In vanilla, the load speed was 29503.127449 inserts/s and the size was 202G.
-In tokuds, the load speed was 17042.512093 inserts/s and the size was 23G.
+In tokumx, the load speed was 17042.512093 inserts/s and the size was 23G.
 
-[[images/tokuds-concurrency-outmem-pq.png]]
+[[images/tokumx-concurrency-outmem-pq.png]]
 
-[[images/tokuds-concurrency-outmem-upd.png]]
+[[images/tokumx-concurrency-outmem-upd.png]]
 
-[[images/tokuds-concurrency-outmem-sav.png]]
+[[images/tokumx-concurrency-outmem-sav.png]]
