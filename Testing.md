@@ -74,5 +74,7 @@ mongo-perl-driver $ cpanm Data::Types DateTime::Tiny
 mongo-perl-driver $ dzil test
 ```
 
+The environment variable `MONGOD` determines with which server the perl tests try to communicate, so you can run tests on another machine this way (though some tests will be skipped unless the mongod is localhost).
+
 [pymongo]: http://github.com/Tokutek/mongo-python-driver
 
