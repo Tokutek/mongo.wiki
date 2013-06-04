@@ -14,7 +14,7 @@ There are also some unit tests you can run with `scons smokeCppUnittests` but th
 
 The tests in [jstests](http://github.com/Tokutek/mongo/tree/master/jstests) are tests that get run through the `mongo` shell against a running `mongod` server.
 
-You need python 2.6 and pymongo installed to use the `smoke.py` driver.  To install pymongo, you can check out [mongo-python-driver-2.4.2][pymongo] and run `python2.6 setup.py --with-c-ext install --user`.
+You need python 2.6 and pymongo installed to use the `smoke.py` driver.  To install pymongo, you can check out [mongo-python-driver][pymongo] and run `python2.6 setup.py --with-c-ext install --user`.
 
 To run them all, build everything (`scons .` at the top of the repo) and run [buildscripts/smoke.py](http://github.com/Tokutek/mongo/tree/master/buildscripts/smoke.py) on the `js` suite:
 ```sh
@@ -32,18 +32,18 @@ Or, you can paste the javascript into the shell line-by-line.
 
 # Python driver tests
 
-If you check out [mongo-python-driver-2.4.2][pymongo] you can run its test suite against a running `mongod` server:
+If you check out [mongo-python-driver][pymongo], you can run its test suite against a running `mongod` server, replica set, or sharded cluster.
 ```sh
-mongo-python-driver-2.4.2 $ python2.6 setup.py test
+mongo-python-driver $ python2.6 setup.py test
  -OR-
-mongo-python-driver-2.4.2 $ nosetests  # if you have nose installed
+mongo-python-driver $ nosetests  # if you have nose installed
 ```
 
 The environment variables `DB_IP` (default `127.0.0.1`) and `DB_PORT` (default `27017`) determine with which server the python tests try to communicate, so you can run tests on another machine this way.
 
 # Ruby driver tests
 
-If you check out [mongo-ruby-driver](http://github.com/Tokutek/mongo-ruby-driver), you can run its test suite against a running `mongod` server.
+If you check out [mongo-ruby-driver](http://github.com/Tokutek/mongo-ruby-driver), you can run its test suite against a running `mongod` server, replica set, or sharded cluster.
 
 First, you may need to install some gems as dependencies, then run `rake test`:
 ```sh
@@ -54,4 +54,25 @@ mongo-ruby-driver $ rake test
 
 The environment variables `MONGO_RUBY_DRIVER_HOST` (default `localhost`) and `MONGO_RUBY_DRIVER_PORT` (default `27017`) determine with which server the ruby tests try to communicate, so you can run tests on another machine this way.
 
-[pymongo]: http://github.com/Tokutek/mongo-python-driver-2.4.2
+# Java driver tests
+
+If you check out [mongo-java-driver](http://github.com/Tokutek/mongo-java-driver), you can run its test suite against a running `mongod` server, replica set, or sharded cluster.
+
+You will need to install maven, then run `mvn test`, which will take care of downloading dependencies for you:
+```sh
+mongo-java-driver $ mvn test
+```
+
+# Perl driver tests
+
+If you check out [mongo-perl-driver](http://github.com/Tokutek/mongo-perl-driver), you can run its test suite against a running `mongod` server, replica set, or sharded cluster.
+
+You will need to install `Dist::Zilla` (the best way on CentOS is with `perlbrew` and `cpanm`), then run `dzil authordeps | cpanm` to install dependencies.  You will also need to install `Data::Types` and `DateTime::Tiny` to run all the tests, which can be done with `dzil test`:
+```sh
+mongo-perl-driver $ dzil authordeps | cpanm
+mongo-perl-driver $ cpanm Data::Types DateTime::Tiny
+mongo-perl-driver $ dzil test
+```
+
+[pymongo]: http://github.com/Tokutek/mongo-python-driver
+
