@@ -67,14 +67,16 @@ mongo-java-driver $ mvn test
 
 If you check out [mongo-perl-driver](http://github.com/Tokutek/mongo-perl-driver), you can run its test suite against a running `mongod` server, replica set, or sharded cluster.
 
-You will need to install `Dist::Zilla` (the best way on CentOS is with `perlbrew` and `cpanm`), then run `dzil authordeps | cpanm` to install dependencies.  You will also need to install `Data::Types` and `DateTime::Tiny` to run all the tests, which can be done with `dzil test`:
+You will need to install `Dist::Zilla` (the best way on CentOS is with `perlbrew` and `cpanm`), then run `dzil authordeps | cpanm` to install dependencies.  You will also need to install `boolean`, `Data::Types` and `DateTime::Tiny` to run all the tests, which can be done with `dzil test`:
 ```sh
 mongo-perl-driver $ dzil authordeps | cpanm
-mongo-perl-driver $ cpanm Data::Types DateTime::Tiny
+mongo-perl-driver $ cpanm boolean Data::Types DateTime::Tiny
 mongo-perl-driver $ dzil test
 ```
 
 The environment variable `MONGOD` determines with which server the perl tests try to communicate, so you can run tests on another machine this way (though some tests will be skipped unless the mongod is localhost).
+
+Installing `Dist::Zilla` can be rough on CentOS 5.  You should install `perlbrew`, use that to install `cpanm` and a modern perl, and then install `Dist::Zilla` with that `cpanm`.  You may need a more modern OpenSSL (if you get undefined references to `SSL_CTX_set1_param`), in that case you can install OpenSSL from source, and then specify `OPENSSL_PREFIX` and `LD_RUN_PATH` when you invoke `cpanm`.
 
 [pymongo]: http://github.com/Tokutek/mongo-python-driver
 
