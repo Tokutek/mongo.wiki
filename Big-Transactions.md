@@ -18,6 +18,7 @@ Actions on the primary
 Actions of the secondary producer
    * The producer fetches oplog entries from the primary, and writes them to the applier and to the local oplog.
    * If the oplog entry contains a reference to the oplog.refs collection, then the producer fetches a range from the primaries oplog.refs collection and writes them to the local oplog.refs collection.
+   * The write to the oplog.refs and the oplog must be done in the same transaction.
 
 Actions of the secondary applier
    * The applier executes an oplog entry within a transaction.
@@ -66,3 +67,10 @@ Apply secondary oplog.refs range
    * for each doc in range
       * apply ops
    * commit txn
+
+Rollback
+   * TODO
+
+Purge
+   * TODO
+
