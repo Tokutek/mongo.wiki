@@ -82,12 +82,14 @@
 ## Work to do
    * Wrap producer fetch and write oplog.refs and write oplog with a single transaction
    * TxnOplog operation packing and spilling
-   * Applier query plan and performance
    * Tests for TxnOplog spilling
    * End to end tests for big transactions
    * Rollback algorithm definition and implementation
    * Purge algorithm definition and implementation
    * Tune producer applier flow control
+   * Performance
+     * insert oplog.refs flags
+     * applier query plan
 
 # Sharding
 
