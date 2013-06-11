@@ -79,6 +79,13 @@
 ## Purge
    * TODO
 
+## Work to do
+   * Rollback
+   * Purging
+   * TxnOplog spilling
+   * Applier query plan and performance
+
+
 # Sharding
 
 
