@@ -71,6 +71,10 @@
       * apply all ops in doc.ops
    * commit txn
 
+## --txnMemLimit
+   * set the in memory txn oplog limit
+   * default 1MB
+
 ## Rollback
    * TODO
 
@@ -87,7 +91,8 @@
      * applier query plan
    * Tests
      * test TxnOplog packing and spilling
-     * test --txnMemLimit
+       * for root txns
+       * for child txns
      * test primary to secondary end to end operations
      * test rollback
      * test purging
