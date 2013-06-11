@@ -82,7 +82,7 @@
 ## Work to do
    * Rollback
    * Purging
-   * TxnOplog spilling
+   * TxnOplog operation packing and spilling
    * Applier query plan and performance
 
 
