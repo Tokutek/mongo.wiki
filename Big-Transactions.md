@@ -83,7 +83,8 @@
 
 ## Test status
 The bigtxn replset tests automate the launch of a replication set, runs a test of our design, and verifies
-the results.  Beware that the test may say it succeeded, but in reality it may have crashed.
+the results.  Beware that the test may say it succeeded, but in reality it may have crashed.  Also, not that
+these tests are noisy.
 * mongo --nodb jstests/replsets/bigtxn_3x8m.js
   * pass
 * mongo --nodb jstests/replsets/bigtxn_nested_2x8m.js
