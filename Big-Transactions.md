@@ -60,7 +60,7 @@
 
 ## Copy primary oplog.refs range to the secondary oplog.refs
    * begin txn
-   * for each doc in remove oplog.refs where _id.oid == oid
+   * for each doc in remote oplog.refs where _id.oid == oid
       * insert doc into local oplog.refs
    * insert ref oplog entry into the oplog
    * commit txn
@@ -68,7 +68,7 @@
 ## Apply secondary oplog.refs range
    * begin txn
    * for each doc in oplog.refs where _id.oid == oid
-      * apply ops
+      * apply all ops in doc.ops
    * commit txn
 
 ## Rollback
