@@ -81,6 +81,29 @@
 ## Purge
    * TODO
 
+## Test status
+The bigtxn replset tests automate the launch of a replication set, runs a test of our design, and verifies
+the results.  Beware that the test may say it succeeded, but in reality it may have crashed.
+* mongo --nodb jstests/replsets/bigtxn_3x8m.js
+  * pass
+* mongo --nodb jstests/replsets/bigtxn_nested_2x8m.js
+  * pass
+* mongo --nodb jstests/replsets/bigtxn_nested_1kxi.js
+  * pass
+* mongo --nodb jstests/replsets/bigtxn_10kxi.js
+  * pass
+* mongo --nodb jstests/replsets/bigtxn_nested_10xki.js
+  * hits an fassert in the GTIDmanager
+
+The following are manual tests that I am using to test the TxnOplog splitting and packing algorithms.  Run the tests with a mongod primary running with txnMemLimit set to 1000 (or some value of your choice).  Then
+examine the oplog.rs and oplog.refs collections to see if the right thing happened.  I did not have time
+to automate the verification of the oplog.
+
+* mongo --port XYZ jstests/bigtxn_3x8m.js
+* mongo --port XYZ jstests/bigtxn_nested_3x8m.js
+* mongo --port XYZ jstests/bigtxn_100xi.js
+* mongo --port XYZ jstests/bigtxn_nested_100xi.js 
+
 ## Work to do
    * TxnOplog operation packing and spilling
    * Rollback algorithm definition and implementation
