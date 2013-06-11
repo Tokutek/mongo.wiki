@@ -60,16 +60,14 @@
 
 ## Copy primary oplog.refs range to the secondary oplog.refs
    * begin txn
-   * query remote oplog.refs where _id.oid == kid
-   * for each doc in range:
+   * for each doc in remove oplog.refs where _id.oid == oid
       * insert doc into local oplog.refs
    * insert ref oplog entry into the oplog
    * commit txn
 
 ## Apply secondary oplog.refs range
    * begin txn
-   * query local oplog.refs where _id.oid == oid
-   * for each doc in range
+   * for each doc in oplog.refs where _id.oid == oid
       * apply ops
    * commit txn
 
