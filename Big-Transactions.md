@@ -1,4 +1,8 @@
-Summary
+# Invisible
+
+# Replication 
+
+## Summary
    * The oplog is a collection that contains the actions performed by committed transactions.
    * Each oplog entry represents the operations performed by a single committed transaction.
    * While a transaction is executing, the operations that it performs are stored with the transaction.
@@ -6,7 +10,7 @@ Summary
    * The oplog.refs collection is the collection where these lists are spilled.
    * Since mongo imposes a limit on the size of a document, the representation of the transaction operation must allow for arbitrary expansion.
 
-Actions on the primary
+## Actions on the primary
    * Each transaction maintains a list of operations that must be written to the oplog when the transaction commits.
    * The list is maintained in memory as long as it remains small.
    * If the list gets too big, it is spilled to the oplog.refs collection.
@@ -15,17 +19,17 @@ Actions on the primary
       * If the list is in memory, then a single oplog entry containing the list of operations is written to the oplog.
       * Otherwise, a reference to the list in the oplog.refs collection is written to the oplog.
 
-Actions of the secondary producer
+## Actions of the secondary producer
    * The producer fetches oplog entries from the primary, and writes them to the applier and to the local oplog.
    * If the oplog entry contains a reference to the oplog.refs collection, then the producer fetches a range from the primaries oplog.refs collection and writes them to the local oplog.refs collection.
    * The write to the oplog.refs and the oplog must be done in the same transaction.
 
-Actions of the secondary applier
+## Actions of the secondary applier
    * The applier executes an oplog entry within a transaction.
    * If the oplog entry contains ops, then the applier executes those operations.
    * If the oplog entry is a reference to the oplog.refs collection, then the applier reads all of the transaction's oplog entries from the oplog.refs collection and executes them.
 
-Oplog.refs
+## Oplog.refs
    * Oplog.refs is a collection that contains the ops for big transactions
    * documents in the oplog.refs collection look like
       * { _id : {OID,seq}, ops: [ array of ops ] }
@@ -34,7 +38,7 @@ Oplog.refs
       * query({"_id.oid":ObjectId("519d39b272ddeef3396a41a9")}) 
       * returns documents in _id sort order that match the given oid
 
-TxnOplog - per transaction oplog
+## TxnOplog - per transaction oplog
    * _seq is the next seq number to be assigned to an op
    * each op gets a seq number
    * _spilled represents whether or not the TxnOplog has been/should be spilled to a collection
@@ -54,23 +58,27 @@ TxnOplog - per transaction oplog
       * else
          * it logs an ops entry in the oplog
 
-Copy primary oplog.refs range to the secondary oplog.refs
+## Copy primary oplog.refs range to the secondary oplog.refs
    * begin txn
    * query remote oplog.refs where _id.oid == kid
    * for each doc in range:
       * insert doc into local oplog.refs
-      * commit txn
+   * insert ref oplog entry into the oplog
+   * commit txn
 
-Apply secondary oplog.refs range
+## Apply secondary oplog.refs range
    * begin txn
    * query local oplog.refs where _id.oid == oid
    * for each doc in range
       * apply ops
    * commit txn
 
-Rollback
+## Rollback
    * TODO
 
-Purge
+## Purge
    * TODO
+
+# Sharding
+
 
