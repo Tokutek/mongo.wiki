@@ -80,7 +80,6 @@
    * TODO
 
 ## Work to do
-   * Wrap producer fetch and write oplog.refs and write oplog with a single transaction
    * TxnOplog operation packing and spilling
    * Tests for TxnOplog spilling
    * End to end tests for big transactions
