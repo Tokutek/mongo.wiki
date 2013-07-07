@@ -6,20 +6,32 @@ Introduce a bulk load mode to the Client object. Clients enter bulk load mode wi
 
 # API
 db.runCommand({ 'beginLoad' : [ 'coll1' , ... ] })
+
 ...
+
 db.runCommand({ 'commitLoad' : 1 })
+
 OR
+
 db.runCommand({ 'abortLoad' : 1 })
 
 # Example workflow
 db.coll1.drop();
+
 db.coll2.insert({ z: 1 })
+
 db.coll1.ensureIndex({ a: 1 })
+
 db.coll1.ensureIndex({ b: 1 })
+
 db.runCommand({ 'beginLoad' : [ 'coll1', 'coll2' ] })
+
 db.coll2.insert({ z: 100 }) // does not utilize a loader, just uses inserts. queries are ok.
+
 db.coll1.insert({ a: 101, b: 102 }) // utilizes a loader for all in dexes. queries are not ok.
+
 db.runCommand({ 'commitLoad' : 1 })
+
 // queries are now ok for both
 
 # Issues
