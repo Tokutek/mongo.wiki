@@ -36,7 +36,11 @@ db.runCommand({ 'commitLoad' : 1 })
 
 # Issues
 - Collections under-going bulk load must not be the target of an ensureIndex. We can maintain a bit in the NamespaceDetails that a bulk load is in progress and index build attempts will fail. This bit is protected by the DBWrite lock.
-- Big transactional imports and replication are going to be a problem. On commit, there will be a massive oplog entry to process. We may want to make import non-transactional (transactional in 16mb quantums or so) for this reason alone.
+- Big transactional imports and replication are going to be a problem. On commit, there will be a massive oplog entry to process. New transactions will not get processed to secondaries until the big txn finishes (which can take a very long time).
+- Loads into a sharded environment will need to run the begin/abort load commands on each shard in the cluster since client inserts will be routed to any one of the shards by the mongos process. Further, the balancer will need to be disabled during load.
+- Replication write concern won't work on a per-insert basis if everything is done in one transaction. This matters because the mongoimport and mongorestore tools allow users to specify what the write concern should be during load.
+- The mongoimport and mongorestore tools allow users to upsert backed up data into collections that already have data. The loader can't be used here since the tree isn't searchable until it's finished building.
+
 
 # Testing
 - TODO: Figure this out
