@@ -44,6 +44,7 @@ db.runCommand({ 'commitLoad' : 1 })
 - If we load a very large collection into one chunk and it doesn't get a chance to split until after the load is done, this causes two problems:
   - splitVector can only return 8192 split points, so if the collection is larger than (chunk size) * 8k, it'll fail (same problem as trying to shard an existing large collection).
   - It will be expensive to do all the migrations that will be necessary after you finish the load.
+
   Therefore, it would be better to pre-split the collection before the load happens.  We may want to enforce this somehow.  It probably only makes sense as a way to restore from a copy of an already sharded collection (so you have the chunk boundaries up front).  This is not really a sensible thing to do for an initial load into a sharded collection, if the collection is very large.  In this case it would almost certainly be better to just do normal inserts and let balancing happen.
 - Replication write concern won't work on a per-insert basis if everything is done in one transaction. This matters because the mongoimport and mongorestore tools allow users to specify what the write concern should be during load.
   - This probably doesn't matter too much, since a bulk load would be an all-or-nothing operation anyway. Write concern makes sense in Vanilla where there are no transactions.
