@@ -1,4 +1,3 @@
-
 How does one migrate a very large database from MongoDB to TokuMX?
 If downtime is not an issue, then one simply dumps a quiescent MongoDB and restores it into TokuMX.
 However, if one wants to minimize downtime, then one needs run the MongoDB
@@ -36,6 +35,10 @@ Insert, delete and update oplog entries get executed as insert operations on a c
 Command oplog entries get executes a commands on a database.
 NOP oplog entries do nothing.
 There may be oplog entries that are not currently supported.
+
+### M2T changes
+We could store the current oplog location in a TokuMX collection.  This would allow M2T to restart from
+its last timestamp.
 
 ## Switch database clients from MongoDB to TokuMX
 Disconnect the database clients from MongoDB.
