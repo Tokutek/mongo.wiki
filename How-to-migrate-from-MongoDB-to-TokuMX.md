@@ -8,7 +8,7 @@ We describe this second method in this wiki.
 
 ## Dump the MongoDB database
 Take a consistent dump of the MongoDB database.
-In a replication set (without sharding), all of the nodes eventually have all of the data.
+In a replication set, all of the nodes eventually have all of the data.
 In this configuration, we can take one of the secondary nodes offline and take a consistent dump of its database.
 We note this nodes oplog location so that the primary's oplog can be replayed after the dump is restored.
 
@@ -45,9 +45,10 @@ Disconnect the database clients from MongoDB.
 Make sure that oplog replay is caught up.
 Connect the database clients to TokuMX.
 
+## Migrating a sharded database
+TODO
+
 ## Questions
 What happens if the M2T connections disconnect while replaying the oplog?
 
 Is M2T fast enough?  It is a single threaded python program.
-
-What is the data model of a sharded MongoDB database?
