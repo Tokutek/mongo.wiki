@@ -11,11 +11,9 @@ db.runCommand({ 'beginLoad' : [ 'coll1' , ... ] })
 
 db.runCommand({ 'commitLoad' : 1 })
 
-OR
-
-db.runCommand({ 'abortLoad' : 1 })
-
 # Example workflow
+db.runCommand({ 'beginTransaction' : 1 });
+
 db.coll1.drop();
 
 db.coll2.insert({ z: 1 })
@@ -30,7 +28,9 @@ db.coll2.insert({ z: 100 }) // does not utilize a loader, just uses inserts. que
 
 db.coll1.insert({ a: 101, b: 102 }) // utilizes a loader for all indexes. queries are not ok.
 
-db.runCommand({ 'commitLoad' : 1 })
+db.runCommand({ 'commitLoad' : 1 }) // or db.runCommand({ 'rollbackTransaction' : 1 }) to abort the load
+
+db.runCommand({ 'commitTransaction' : 1 })
 
 // queries are now ok for both
 
