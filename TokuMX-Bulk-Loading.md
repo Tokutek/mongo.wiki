@@ -52,8 +52,42 @@ db.runCommand({ 'commitLoad' : 1 })
   - We can easily detect whether or not upserts are going to be used and not use a loader in this case. It's up to Tokutek and friends to advise against upsert mode.
 
 # Testing
-- TODO: Figure this out
-
+- Conditions to initiate load:
+  - ns must not exist
+     - especially if it's provisionally created or provisionally dropped in another transaction
+  - Indexes must be an array of index spec objects
+     - each spec's ns field, if provided, must be correct
+     - name must be provided
+  - Options must be an object
+- Conditions during load:
+  - Only the loading client may access the ns
+  - No writes other than insert on the ns
+    - no updates w/ upsert
+    - no findAndModify w/ upsert
+  - Queries of all flavors must return the empty set, with no error
+    - non-upsert updates should always match nothing
+    - deletes should always match nothing
+  - drop/dropIndexes/dropDatabase() must fail, from any client, and not affect the load
+  - abort transaction should automatically abort load
+  - commit transaction should fail if a load is in progress. it should succeed once the load is committed/aborted.
+- Conditions after load
+  - Committing a load makes its data visible to the loading client immediately, and visible to other clients after transaction commit.
+    - Index options should be correct
+      - ns field must be the correct value if not provided in beginLoad
+    - Collection options should be correct
+  - Aborting a load should revert the collection to a non-existent state for the loading client immediately, and it should become usable to other clients immediately as well.
+    - commit/abort of the transaction should have no affect.
+    - should be able to later create the ns
+      - using insert
+      - using create command
+- Replication conditions:
+  - Primary should replicate begin/commit/abort load commands
+  - Secondary should enter load state for the ns
+    - All reads return the empty set
+    - update/delete oplog entries should never be processed for the ns
+  - begin/commit/abort load should be atomic with respect to fail-over
+Sharding conditions:
+  - mongos should reject begin/commit/abort commands
 # Action items
 - Enhance the ydb put multiple API to support multiple secondary keys per primary row
 - Modify mongoimport / mongorestore.
