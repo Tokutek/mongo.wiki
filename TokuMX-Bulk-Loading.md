@@ -75,19 +75,20 @@ db.runCommand({ 'commitTransaction' : 1 })
     - Index options should be correct
       - ns field must be the correct value if not provided in beginLoad
     - Collection options should be correct
-  - Aborting a load should revert the collection to a non-existent state for the loading client immediately, and it should become usable to other clients immediately as well.
-    - commit/abort of the transaction should have no affect.
+  - After aborting the transaction, the collection should be in a sane state.
+    - the collection should revert to non-existent
+    - it should become visible to the calling client and other clients immediately.
     - should be able to later create the ns
       - using insert
       - using create command
 - Replication conditions:
-  - Primary should replicate begin/commit/abort load commands
+  - Primary should replicate begin/commit load commands
   - Secondary should enter load state for the ns
     - All reads return the empty set
     - update/delete oplog entries should never be processed for the ns
-  - begin/commit/abort load should be atomic with respect to fail-over
+  - begin/commit load should be atomic with respect to fail-over
 - Sharding conditions:
-  - mongos should reject begin/commit/abort commands
+  - mongos should reject begin/commit load commands
 
 # Action items
 - Enhance the ydb put multiple API to support multiple secondary keys per primary row
