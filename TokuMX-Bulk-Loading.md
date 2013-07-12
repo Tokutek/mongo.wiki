@@ -86,7 +86,7 @@ db.runCommand({ 'commitLoad' : 1 })
     - All reads return the empty set
     - update/delete oplog entries should never be processed for the ns
   - begin/commit/abort load should be atomic with respect to fail-over
-Sharding conditions:
+- Sharding conditions:
   - mongos should reject begin/commit/abort commands
 # Action items
 - Enhance the ydb put multiple API to support multiple secondary keys per primary row
