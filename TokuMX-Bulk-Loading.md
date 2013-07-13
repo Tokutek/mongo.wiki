@@ -71,6 +71,8 @@ db.runCommand({ 'commitTransaction' : 1 })
   - abort transaction should automatically abort load
   - commit transaction should fail if a load is in progress. it should succeed once the load is committed/aborted.
 - Conditions after load
+  - Unique indexes are properly verified.
+  - Sparse indexes are indeed sparse (how do we test that?)
   - Committing a load makes its data visible to the loading client immediately, and visible to other clients after transaction commit.
     - Index options should be correct
       - ns field must be the correct value if not provided in beginLoad
