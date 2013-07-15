@@ -28,15 +28,15 @@ db.coll2.insert({ z: 100 }) // does not utilize a loader, just uses inserts. que
 
 db.coll1.insert({ a: 101, b: 102 }) // utilizes a loader for all indexes. queries are not ok.
 
-db.runCommand({ 'commitLoad' : 1 }) // or db.runCommand({ 'rollbackTransaction' : 1 }) to abort the load
+db.runCommand({ 'commitLoad' : 1 }) // or db.runCommand({ 'abortLoad' : 1 }) to abort the load
 
-db.runCommand({ 'commitTransaction' : 1 })
+db.runCommand({ 'commitTransaction' : 1 }) // or db.runCommand({ 'rollbackTransaction' : 1 }) to roll back
 
 // queries are now ok for both
 
 # Issues
-- Collections under-going bulk load must not be the target of an ensureIndex. 
-  - Proposed solution: Maintain a bit in the NamespaceDetails that a bulk load is in progress and index build attempts will fail. This bit will be protected by the DBWrite lock.
+- Collections under-going bulk load must not be the target of any other clients' writes. 
+  - Proposed solution: Maintain the connection id of the loading client. Reject all other clients for write operations.
 - Big transactional imports and replication can cause slave delay. On commit, there will be a massive oplog entry to process. New transactions will not get processed to secondaries until the big txn finishes (which can take a very long time).
   - Proposed solution: Send uncommitted load inserts to the slave, which will be processed by a local loader. On commit, the secondary load commits, etc. Aborting is still cheap (that is, there is no massive transaction to rollback on the secondary).
 - Loads into a sharded environment will need to run the begin/abort load commands on each shard in the cluster since client inserts will be routed to any one of the shards by the mongos process. Further, the balancer will need to be disabled during load.
