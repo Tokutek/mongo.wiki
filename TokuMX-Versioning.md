@@ -97,7 +97,7 @@ When you decide you need to put a change on a release branch (for the next patch
 $ git merge-base releases/3.1 master
 d0ac95bf23bcdb2ccfcd1bb22113a4eae57e1815
 $ git checkout features/woozle
-$ git rebase --onto d0ac95bf23bcdb2ccfcd1bb22113a4eae57e1815 master features/woozle
+$ git rebase --onto d0ac95bf23bcdb2ccfcd1bb22113a4eae57e1815 master...features/woozle
 ```
 3. If you've already merged to master, it's going to be a pain.  We don't want to rebase things that have already been pushed to master, so our only option is to cherry-pick all the relevant commits for the change.  This is likely to be the most frustrating option for you and for people to come (because now there are effectively two copies of each of your changes, and it will confuse git's merge algorithm so others will get merge conflicts long after your change has gone in).
 ```sh
