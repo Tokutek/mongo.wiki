@@ -6,9 +6,10 @@
 * Storing schema information in the descriptor proved challening (and messy - according to Zardosht) in MySQL / the handlerton.
   * In MongoDB, we inherited key generation code that seems to work fine. One way to get this to work using put multiple is to simply design a descriptor that can be serialized to disk and interpreted on each generate row for put call (like in MySQL).
   * We may or may not want to make API modifications to get this to work in MongoDB.
-  * Below are John's thoughts on the problem at large.
+  * Below notes on the problem at large.
 
-# Data requirements for IndexSpec/KeyGenerator's getKeys() function.
+# Data requirements
+* High level function is IndexSpec::KeyGenerator::getKeys()
 * The object for which keys will be generated (obviously).
 * Index "type". Currently, hashed is the only special type ( _spec._indexType )
 * modifiable vector of field name strings ( _spec._fieldNames )
@@ -25,14 +26,14 @@
   * It's not clear why this these aren't statically defined by the BSONObj/Element classes.
   * We can probably statically define them and reference them globally.
 
-# Performance requirements:
+# Performance requirements
 * The current implementation
   * Copy constructs two vectors of size nFields using existing vectors.
   * Uses pre-computed values of null/undefined element/obj.
   * Uses pre-computed nFields and sparse bits.
 * If we can match or beat the above using a serialized descriptor, we should be in good shape.
 
-# Proposed descriptor format.
+# Proposed descriptor format
 * 8 byte ordering, 1 byte index type, 1 byte for sparse, 4 byte nFields, array of 4 byte offsets (relative to the end of this array), c-string array of field names,
 * The ordering is needed for comparisons. It should be first for performance.
 * Generating the vector of field names is fast. We declare a vector of size nFields (single malloc) and then initialize each c-string pointer appropriately using the offset array and c-string array in the descriptor.
