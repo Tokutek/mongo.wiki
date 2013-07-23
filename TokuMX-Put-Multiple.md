@@ -5,11 +5,11 @@
   * In MongoDB, we inherited key generation code that seems to work fine. One way to get this to work using put multiple is to simply design a descriptor that can be serialized to disk and interpreted on each generate row for put call (like in MySQL).
   * We may or may not want to make API modifications to get this to work in MongoDB.
 * The high level function for generating keys is IndexSpec::KeyGenerator::getKeys().
-* In the rest of this wiki, we will explore the data and performance requirement and then propose a solution.
+* In the rest of this wiki, we will explore the data and performance requirements for key generation and then propose a solution.
 
 # Data requirements
-* The object for which keys will be generated (obviously).
-* Index "type". Currently, hashed is the only special type ( _spec._indexType )
+* The object for which keys will be generated (this will come from src_val in the callback).
+* Index "type". Currently, hashed is the only special type ( _spec._indexType ). Generating hashed keys needs only the single field name that is hashed and whether the index is sparse.
 * modifiable vector of field name strings ( _spec._fieldNames )
   * also the number of fields ( _spec._nFields = keyPattern.nFields() )
   * Only used to copy-construct a new vector from _spec._fieldNames and pass it to getKeys()
@@ -37,3 +37,10 @@
 * Generating the vector of field names is fast. We declare a vector of size nFields (single malloc) and then initialize each c-string pointer appropriately using the offset array and c-string array in the descriptor.
 * Generating the vector of empty bsonelements is slower than copy constructing an existing vector, but it's straight forward and should be fast enough.
 
+# Action items
+* Refactor descriptor code in storage/env.cpp to use a custom descriptor instead of assuming it is just an ordering struct.
+* Refactor IndexSpec::KeyGenerator::getKeys() to call a static version which takes all of the information it needs as parameters instead of using class members. The static version will be used by the generate rows for put function.
+* Add generate row for put/del etc to the storage layer.
+* Introduce a Descriptor class that has the above information and knows how to 1.) compare keys 2.) generate keys. The storage layer will delegate to this class for key comparisons and key generation.
+* Modify NamespaceDetails::insert/delete/update indexes code to use put multiple using an array of DB *s from each IndexDetails instead of calling insert/delete/updatePair.
+* Later: Hot indexing, the bulk loader.
