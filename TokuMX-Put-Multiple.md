@@ -6,8 +6,8 @@
 * Storing schema information in the descriptor proved challening (and messy - according to Zardosht) in MySQL / the handlerton.
   * In MongoDB, we inherited key generation code that seems to work fine. One way to get this to work using put multiple is to simply design a descriptor that can be serialized to disk and interpreted on each generate row for put call (like in MySQL).
   * We may or may not want to make API modifications to get this to work in MongoDB.
-  * Below notes on the problem at large.
 * The high level function for generating keys is IndexSpec::KeyGenerator::getKeys().
+* In the rest of this wiki, we will explose the data and performance requirement and then propose a solution.
 
 # Data requirements
 * The object for which keys will be generated (obviously).
