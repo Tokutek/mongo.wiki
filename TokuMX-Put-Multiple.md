@@ -1,5 +1,3 @@
-# TokuMX Put Multiple
-
 # Overview
 * Put multiple refers to the ydb put/del/update multiple API that generates and inserts keys for both primary and secondary indexes in one call. It currently has the requirement that all information needed to generate keys must be available during both recovery and normal operation. This is generally acccomplished by storing 'schema' information in the descriptor.
 * Put multiple is required for hot indexing (correctness) and the loader (performance - we wish to build all indexes at once, not one by one).
