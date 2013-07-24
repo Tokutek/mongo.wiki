@@ -32,7 +32,7 @@
 * If we can match or beat the above using a serialized descriptor, we should be in good shape.
 
 # Proposed descriptor format
-* 4 byte ordering, 1 byte index type, 1 byte for sparse, 4 byte nFields, array of 4 byte offsets (relative to the end of this array), c-string array of field names,
+* 4 byte ordering, 1 byte version, 1 byte index type, 1 byte for sparse, 1 byte for clustering, 4 byte nFields, array of 4 byte offsets (relative to the end of this array), c-string array of field names,
 * The ordering is needed for comparisons. It should be first for performance.
 * Generating the vector of field names is fast. We declare a vector of size nFields (single malloc) and then initialize each c-string pointer appropriately using the offset array and c-string array in the descriptor.
 * Generating the vector of empty bsonelements is slower than copy constructing an existing vector, but it's straight forward and should be fast enough.
