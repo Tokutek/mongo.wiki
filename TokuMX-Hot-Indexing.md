@@ -1,0 +1,1 @@
+### Describe how hot indexing will work in TokuMX here.
