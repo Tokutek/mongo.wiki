@@ -82,6 +82,12 @@ startup.
 
 #### Cons
 
+- This keeps most of the security within mongo itself.  MongoDB 2.2
+  doesn't have the finest grained of security models.  It may be harder to
+  get everything as secure as we want it, without making other things
+  unnecessarily difficult for the user, than if we just did it with
+  filesystem access control.
+
 - Need to keep the collection and the actually loaded plugins in the
   running binary in sync.  This synchronization between in-memory state
   and collection state has bitten us in the past, esp. with exceptions.
