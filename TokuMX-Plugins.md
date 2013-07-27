@@ -59,6 +59,8 @@ the plugin directory, and try to load it as a plugin.
   is probably good enough, but it adds unix filesystem security to the
   list of concerns.
 
+- Might also need to worry about setuid.
+
 ### Collection-based
 
 Store loaded plugins in a collection ("local.system.plugins" seems right
@@ -76,7 +78,7 @@ startup.
 
 - We can store more information and be more careful that we're loading
   what we thought we were trying to load.  We could even store a checksum
-  of the file and verify it on autoload.  But this makes upgrade a pain.
+  of the file and verify it on autoload.
 
 #### Cons
 
@@ -92,3 +94,5 @@ startup.
 
 - Need to make sure the local database is really secure now, users with
   access to it have a lot more power than they used to.
+
+- If we verify checksums of plugins, it's hard to upgrade them.
