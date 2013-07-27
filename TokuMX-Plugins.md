@@ -86,7 +86,9 @@ startup.
   doesn't have the finest grained of security models.  It may be harder to
   get everything as secure as we want it, without making other things
   unnecessarily difficult for the user, than if we just did it with
-  filesystem access control.
+  filesystem access control.  By being a little intrusive in
+  NamespaceDetails we can get the local.system.plugins collection to need
+  "admin db"-level authorization.  This probably solves this con.
 
 - Need to keep the collection and the actually loaded plugins in the
   running binary in sync.  This synchronization between in-memory state
