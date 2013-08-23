@@ -67,10 +67,10 @@ mongo-java-driver $ mvn test
 
 If you check out [mongo-perl-driver](http://github.com/Tokutek/mongo-perl-driver), you can run its test suite against a running `mongod` server, replica set, or sharded cluster.
 
-You will need to install `Dist::Zilla` (the best way on CentOS is with `perlbrew` and `cpanm`), then run `dzil authordeps | cpanm` to install dependencies.  You will also need to install `boolean`, `Data::Types` and `DateTime::Tiny` to run all the tests, which can be done with `dzil test`:
+You will need to install `Dist::Zilla` (the best way on CentOS is with `perlbrew` and `cpanm`), then run `dzil authordeps | cpanm` and `dzil listdeps | cpanm` to install dependencies.  Then run tests with `dzil test`:
 ```sh
 mongo-perl-driver $ dzil authordeps | cpanm
-mongo-perl-driver $ cpanm boolean Data::Types DateTime::Tiny
+mongo-perl-driver $ dzil listdeps | cpanm
 mongo-perl-driver $ dzil test
 ```
 
