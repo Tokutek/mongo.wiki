@@ -2,8 +2,6 @@ This wiki describes how MongoDB sharding works, its limitations in TokuMX, and a
 
 THIS IS A WORK VERY MUCH IN PROGRESS.
 
-# MongoDB Sharding
-
 ## Participants
 
 A MongoDB sharded cluster is a distributed system with the following components:
