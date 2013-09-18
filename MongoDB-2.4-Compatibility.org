@@ -1,45 +1,45 @@
-This page is a list of features/improvements in MongoDB 2.4, with their statuses w.r.t. inclusion in TokuMX.  The basis for this list is [[http://docs.mongodb.org/manual/release-notes/2.4-overview/][MongoDB 2.4 Overview]].
+This page is a (todo) list of features/improvements in MongoDB 2.4, with their statuses w.r.t. inclusion in TokuMX.  The basis for this list is [[http://docs.mongodb.org/manual/release-notes/2.4-overview/][MongoDB 2.4 Overview]].
 
 *** Developer Productivity
 
-    - [ ] Aggregation Framework refinements....
-      - [x] significant performance improvements
+    - Aggregation Framework refinements....
+      - +significant performance improvements+
         - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] (master)
-      - [x] additional support for binary data
+      - +additional support for binary data+
         - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] (master)
-      - [ ] support for =$geoWithin= and =$near= geospatial queries
-        - not needed without geospatial indexes
-      - [x] improved string concatenation with the new =$concat= operator
+      - support for =$geoWithin= and =$near= geospatial queries
+        - not needed until we add geospatial indexes
+      - +improved string concatenation with the new $concat operator+
         - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] (master)
-      - [x] and improved date calculation semantics.
+      - +and improved date calculation semantics.+
         - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] (master)
-    - [ ] Geospatial enhancements
-      - [ ] support new use cases with support for polygon intersection queries (with =$geoIntersects=),
-      - [ ] support for GeoJSON, and an improved spherical model.
-    - [ ] Text search
-    - [ ] New =$setOnInsert= update operator supports specifying fields to add only on insert and upsert operations.
+    - Geospatial enhancements
+      - support new use cases with support for polygon intersection queries (with =$geoIntersects=),
+      - support for GeoJSON, and an improved spherical model.
+    - Text search
+    - New =$setOnInsert= update operator supports specifying fields to add only on insert and upsert operations.
       - see [[https://github.com/Tokutek/mongo/issues/279][#279]]
 
 *** Ease of Operations
 
-    - [x] Hashed indexes and shard keys provide simple, even distribution for reads and writes. Learn more about hashed indexes and shard keys.
+    - +Hashed indexes and shard keys provide simple, even distribution for reads and writes.+
       - fixed in [[https://github.com/Tokutek/mongo/issues/24][#24]] ([[https://github.com/Tokutek/mongo/releases/1.0.0][1.0.0]])
-    - [x] New serverStatus metrics including a working set analysis tool makes capacity planning easier for operations teams.
+    - +New serverStatus metrics including a working set analysis tool makes capacity planning easier for operations teams.+
       - these changes don't work with the tokumx storage system, we have alternative analysis tools (see =db.engineStatus()=)
-    - [x] More control for operators with the ability to terminate indexing operations with automatic resource cleanup.
+    - +More control for operators with the ability to terminate indexing operations with automatic resource cleanup.+
       - all DDL operations, including index builds, are transactional and are therefore cleaned up automatically when terminated
 
 *** Improved Performance
 
-    - [x] V8 JavaScript engine offers better performance and concurrency with JavaScript based actions including those using the =$where= query operator as well as =mapReduce= and =eval=.
+    - +V8 JavaScript engine offers better performance and concurrency with JavaScript based actions including those using the $where query operator as well as mapReduce and eval.+
       - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] (master)
-    - [x] Improvements to count provide dramatically faster count operations. Counting is now up to 20 times faster for low cardinality index based counts.
+    - +Improvements to count provide dramatically faster count operations. Counting is now up to 20 times faster for low cardinality index based counts.+
       - fixed in [[https://github.com/Tokutek/mongo/issues/284][#284]] ([[https://github.com/Tokutek/mongo/releases/1.1.0][1.1.0]])
-    - [ ] Significant optimizations to =$elemMatch= when using a multi-key index.
+    - Significant optimizations to =$elemMatch= when using a multi-key index.
       - see [[https://jira.mongodb.org/browse/SERVER-3104][SERVER-3104]]
 
 *** More Robust Security
 
-    - [ ] Role-Based privileges allow organizations to assign more granular security policies for server, database and cluster administration.
+    - Role-Based privileges allow organizations to assign more granular security policies for server, database and cluster administration.
       - see [[https://jira.mongodb.org/browse/SERVER-7115][SERVER-7115]]
-    - [ ] Kerberos authentication mechanism in MongoDB Enterprise.
+    - Kerberos authentication mechanism in MongoDB Enterprise.
