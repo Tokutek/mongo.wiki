@@ -17,7 +17,7 @@ This page is a (todo) list of features/improvements in MongoDB 2.4, with their s
       - support new use cases with support for polygon intersection queries (with =$geoIntersects=),
       - support for GeoJSON, and an improved spherical model.
     - Text search
-    - New =$setOnInsert= update operator supports specifying fields to add only on insert and upsert operations.
+    - +New =$setOnInsert= update operator supports specifying fields to add only on insert and upsert operations.+
       - see [[https://github.com/Tokutek/mongo/issues/279][#279]]
 
 *** Ease of Operations
