@@ -40,6 +40,6 @@ This page is a (todo) list of features/improvements in MongoDB 2.4, with their s
 
 *** More Robust Security
 
-    - Role-Based privileges allow organizations to assign more granular security policies for server, database and cluster administration.
-      - see [[https://github.com/Tokutek/mongo/issues/527][#527]]
+    - +Role-Based privileges allow organizations to assign more granular security policies for server, database and cluster administration.+
+      - fixed in [[https://github.com/Tokutek/mongo/issues/527][#527]] (master)
     - Kerberos authentication mechanism in MongoDB Enterprise.
