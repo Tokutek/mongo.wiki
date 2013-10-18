@@ -4,21 +4,21 @@ This page is a (todo) list of features/improvements in MongoDB 2.4, with their s
 
     - Aggregation Framework refinements....
       - +significant performance improvements+
-        - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] (master)
+        - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] ([[https://github.com/Tokutek/mongo/releases/1.3.0][1.3.0]])
       - +additional support for binary data+
-        - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] (master)
+        - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] ([[https://github.com/Tokutek/mongo/releases/1.3.0][1.3.0]])
       - support for =$geoWithin= and =$near= geospatial queries
         - not needed until we add geospatial indexes
       - +improved string concatenation with the new $concat operator+
-        - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] (master)
+        - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] ([[https://github.com/Tokutek/mongo/releases/1.3.0][1.3.0]])
       - +and improved date calculation semantics.+
-        - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] (master)
+        - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] ([[https://github.com/Tokutek/mongo/releases/1.3.0][1.3.0]])
     - Geospatial enhancements
       - support new use cases with support for polygon intersection queries (with =$geoIntersects=),
       - support for GeoJSON, and an improved spherical model.
     - Text search
     - +New =$setOnInsert= update operator supports specifying fields to add only on insert and upsert operations.+
-      - fixed in [[https://github.com/Tokutek/mongo/issues/279][#279]] (master)
+      - fixed in [[https://github.com/Tokutek/mongo/issues/279][#279]] ([[https://github.com/Tokutek/mongo/releases/1.3.0][1.3.0]])
 
 *** Ease of Operations
 
@@ -32,14 +32,14 @@ This page is a (todo) list of features/improvements in MongoDB 2.4, with their s
 *** Improved Performance
 
     - +V8 JavaScript engine offers better performance and concurrency with JavaScript based actions including those using the $where query operator as well as mapReduce and eval.+
-      - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] (master)
+      - fixed in [[https://github.com/Tokutek/mongo/issues/517][#517]] ([[https://github.com/Tokutek/mongo/releases/1.3.0][1.3.0]])
     - +Improvements to count provide dramatically faster count operations. Counting is now up to 20 times faster for low cardinality index based counts.+
       - fixed in [[https://github.com/Tokutek/mongo/issues/284][#284]] ([[https://github.com/Tokutek/mongo/releases/1.1.0][1.1.0]])
     - +Significant optimizations to =$elemMatch= when using a multi-key index.+
-      - fixed in [[https://github.com/Tokutek/mongo/issues/543][#543]] (master)
+      - fixed in [[https://github.com/Tokutek/mongo/issues/543][#543]] ([[https://github.com/Tokutek/mongo/releases/1.3.0][1.3.0]])
 
 *** More Robust Security
 
     - +Role-Based privileges allow organizations to assign more granular security policies for server, database and cluster administration.+
-      - fixed in [[https://github.com/Tokutek/mongo/issues/527][#527]] (master)
+      - fixed in [[https://github.com/Tokutek/mongo/issues/527][#527]] ([[https://github.com/Tokutek/mongo/releases/1.3.0][1.3.0]])
     - Kerberos authentication mechanism in MongoDB Enterprise.
