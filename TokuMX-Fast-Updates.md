@@ -1,4 +1,5 @@
-# Introduction
+# Fast updates (sometimes known as "fastupdates")
+## Introduction
 TokuMX is built on TokuKV, the fractal tree indexing library from Tokutek. One of the unique features of TokuKV is the ability to send an "update" message to a key-value pair, which modifies the "value" without looking up the "key". TokuMX utilizes the update message feature to implement "fastupdates", a seamless optimization to the common update() path that has very positive performance implications but affects certain update and upsert semantics. The benefits and "gotchas" are described below.
 
 ## Why are fast updates fast?
