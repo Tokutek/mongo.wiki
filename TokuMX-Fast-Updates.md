@@ -5,7 +5,7 @@ TokuMX is built on TokuKV, the fractal tree indexing library from Tokutek. One o
 ## Why are fast updates fast?
 By sending an update message directly to the affected row without performing a query, we avoid:
 1.) The CPU cycles involved in retrieving the row from the fractal tree. This means higher in-memory throughput. In common cases, this is worth a factor of 2 in throughput.
-2.) The I/O required to fetch the row from storage, if it's not in memory. This means _much_ I/O when operating on a large collection, as well as a smaller working set. Because fast updates may be performed without an I/O lookup compared to regular updates which do, the speedup can be orders of magnitude.
+2.) The I/O required to fetch the row from storage, if it's not in memory. This means _much_ less I/O when operating on a large collection, as well as a smaller working set. Because fast updates may be performed without an I/O lookup compared to regular updates which do, the speedup can be orders of magnitude.
 
 ## When can an update operation be made "fast"?
 Any update operation that will _not_ affect secondary indexes (note: a clustering secondary index is _always_ affected by any update operation) can be made fast.
