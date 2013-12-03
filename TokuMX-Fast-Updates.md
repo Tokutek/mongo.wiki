@@ -8,11 +8,13 @@ By sending an update message directly to the affected row without performing a q
 2.) The I/O required to fetch the row from storage, if it's not in memory. This means _much_ I/O when operating on a large collection, as well as a smaller working set. Because fast updates may be performed without an I/O lookup compared to regular updates which do, the speedup can be orders of magnitude.
 
 ## When can an update operation be made "fast"?
-Any update operation that will _not_ affect secondary indexes (note: a clustering secondary index is _always_ affected by any update operation) can be made fast, transparently to the user.
+Any update operation that will _not_ affect secondary indexes (note: a clustering secondary index is _always_ affected by any update operation) can be made fast.
 
 ## Fast updates sometimes have different update and upsert semantics. What does that mean?
 Fast updates do not read the rows they modify. Therefore, any decision that is usually made on the spot (such as if an update is valid, or if an upsert is required) is not made until the message is applied, which may not happen until an unspecified time in the future (we will not describe fractal tree internals in this document). The result is that fast updates always perform upserts if necessary, whether the user requested an upsert or not. Further, if a malformed fast update is sent to a row, the result of that operation iwll not be known until the message is applied, which may not be un til the next client reads the row. Such malformed updates will be _unapplied_ and the row is left _unaffected_. This may not be desirable during development stages where bad updates need to throw errors immediately. It may be acceptable in production when errors are never supposed to happen and may be dealt with asynchronously, where the benefit is performance.
 
+## How are fast updates exposed to the user?
+Because fast updates have modified update semantics, they are _not_ enabled by default. To enable fast updates, the server parameter "fastupdates" must be set to "true" (via command line or setParameter command). The parameter is global to a single mongod and is respected when that mongod is acting as a _primary_. A secondary node will perform fast updates as instructed by the primary even if fastupdates is false. Although fast updates are not the default behavior, they are transparently applied for all "eligible" operations once enabled (more on eligibility below). We believe this strikes a good point on the tradeoff curve of "no code change" and "change the semantics of an operation behind your back".
 
 ## Impact on replication
 ### Oplog processing (AKA background sync)
@@ -26,3 +28,7 @@ Normal updates are trivial to roll back in the case of replication failover - if
 
 ## Impact on sharding
 Fast updates may only be applied to documents when the query portion of the update specifies the full primary key. For sharded collections, the primary key is usually the shard key + underscore id . The only thing special about fast udpates with sharding is that the _implementation_ is responsible for detecting that an update is happening over the shard key and must be logged during a migration. This case is tested under jstests/sharding/fastupdates_during_migration.js
+
+## Caveats
+* Fast updates are not performed on capped collections because we do not know if the object will grow in size. Knowledge of the new object's size is a requirement for capped collection update.
+* Fast updates are 
