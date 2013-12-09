@@ -56,4 +56,40 @@ There will also be miscellaneous commands for querying the state of the partitio
 
 ### How they work
 
+Partitioned collections will have a metadata dictionary describing the state of the partitions. Additionally, they will also have an in-memory data structure holding this same information. The reason for this is speed of finding the appropriate partition for operations. This is similar to what we already have in place for normal collections.
+
+Underneath the covers, partitioned collections will subclass the following:
+ - NamespaceDetails
+ - IndexDetails
+ - Cursor (or maybe IndexCursor, not sure which)
+
+Basically, partitioned collections need their own implementation of these objects. The NamespaceDetails subclass will do the following:
+ - disable the operations we mentioned above, like adding/dropping an index.
+ - write new methods for insert, delete, and update. The old methods use the XXX_multiple API. These will need to be overwritten.
+
+The IndexDetails subclass will be associated with the sole _id index and maintain the following:
+ - an actual IndexDetails for each partition. Whether each of these are opened when the collection is opened, or opened lazily is not yet determined.
+ - a reference to the metadata dictionary on disk for maintaining partition info
+ - implementations of update/delete/insert that the NamespaceDetails subclass will use
+ - modify other methods if necessary (like whatever deletes or drops the collection)
+
+The Cursor subclass will have knowledge of the metadata of the partition, and implement a cursor on top of other IndexCursors. Somehow, the special optimizations like count cursors will have to be disabled for partitioned collections. I have not dived too deep into the code yet to learn how to do this. I have not looked into the subclassing of cursors deep enough to know how other things like IndexScanCursor or BasicCursor would interact here. 
+But the idea is simple. Any cursor that is to run over a partitioned collection will, underneath the covers, create a PartitionedCursor (or some other name). The implementation of PartitionedCursor will be smart enough such that when one partition ends, to continue scanning the next appropriate partition. To make it simpler, we can make the PartitionedCursors never use FieldRangeVectors underneath. The underlying cursors they use can all have start/end bounds, and the PartitionedCursor will prune out rows that don't match the passed in bounds. This will make queries more inefficient, but for the first go, should be correct and good enough.
+ 
+The commands addPartition and dropPartition will be treated as schema changes, and will hold write locks throughout their duration, similar to dropIndex. They will not work in multi-statement transactions. Just to reiterate, this decision is out of current laziness. We can likely one day easily support these operations in a multi-statement transaction.
+
+Another question to address is how widely we will support partitioned collections. If we are to allow any collection to be partitioned, then we have to support the replication of addPartition and dropPartition. If not, we can restrict their usage to the local database.
+
+The cloner will also need to change to support partitioned collections. I have not given much thought to this problem.
+
+## Breaking Up oplog.refs
+
+## Changes to Replication Using These New Tools
+
+### Normal Replication
+
+### Initial Sync
+
+## Upgrade Challenges
+
 THIS DOCUMENT IS NOT YET COMPLETE!!!!!!
