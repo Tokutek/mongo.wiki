@@ -76,7 +76,7 @@ The IndexDetails subclass will be associated with the sole _id index and maintai
 The Cursor subclass will have knowledge of the metadata of the partition, and implement a cursor on top of other IndexCursors. Somehow, the special optimizations like count cursors will have to be disabled for partitioned collections. I have not dived too deep into the code yet to learn how to do this. I have not looked into the subclassing of cursors deep enough to know how other things like IndexScanCursor or BasicCursor would interact here. 
 But the idea is simple. Any cursor that is to run over a partitioned collection will, underneath the covers, create a PartitionedCursor (or some other name). The implementation of PartitionedCursor will be smart enough such that when one partition ends, to continue scanning the next appropriate partition. To make it simpler, we can make the PartitionedCursors never use FieldRangeVectors underneath. The underlying cursors they use can all have start/end bounds, and the PartitionedCursor will prune out rows that don't match the passed in bounds. This will make queries more inefficient, but for the first go, should be correct and good enough.
  
-The commands addPartition and dropPartition will be treated as schema changes, and will hold write locks throughout their duration, similar to dropIndex. They will not work in multi-statement transactions. Just to reiterate, this decision is out of current laziness. We can likely one day easily support these operations in a multi-statement transaction.
+The commands addPartition and dropPartition will be treated as schema changes, and will hold write locks throughout their duration, similar to dropIndex. They will not work in multi-statement transactions. Just to reiterate, this decision is out of current laziness. We can likely one day easily support these operations in a multi-statement transaction. (Personal Note: be careful of committed deletes at the end of the latest partition when creating a new partition, not properly taking them into account may cause read transactions to break).
 
 Another question to address is how widely we will support partitioned collections. If we are to allow any collection to be partitioned, then we have to support the replication of addPartition and dropPartition. If not, we can restrict their usage to the local database.
 
@@ -84,12 +84,43 @@ The cloner will also need to change to support partitioned collections. I have n
 
 ## Breaking Up oplog.refs
 
+The challenge with partitioning the oplog.refs collection is that we don't know when it is safe to remove a partition. We don't know if any GTID still in the oplog has a reference to the partition we are to delete. In fact, if a transaction has been alive long enough, it may have uncommitted data to commit to that partition. I could not think of an elegant way to store a partitioned collection and keep track of when a partition was safe to delete.
+
+Here is a solution that "manually" breaks up the oplog.refs collection.
+
+Have a collection that maintains the list of different oplog.refs collections. At every point in time, transactions in the system have a "designated" collection to store reference data in. Once a day (or hour), this collection is changed to a new collection. If any live transaction was referencing an older collection, it continues referencing that old collection. All entries for a GTID must be stored in one reference collection. In the oplog, a transaction will also store what specific reference collection stores its operation.
+
+Now, the question is, how do we know that it's safe to delete a specific collection. Here is how. Every transaction that stores data in a reference collection, also stores an entry of the form {_id: {GTID: ...}. When we go to remove a reference collection, we can look up the max _id of the form {GTID: ...}. If the GTID stored is less than the minimum GTID in the oplog, it can be removed.
+
+Because we have this idea of storing values in reference collections of the form {_id: {GTID : ...}}, partitioning the oplog.refs collection seems hard but this manual partitioning is easier. What also makes manual partitioning easier is that secondaries (and users) really ever need to query one reference collection at a time, whereas with the oplog, a cursor may have to scan multiple partitions in one pass.
+
 ## Changes to Replication Using These New Tools
 
 ### Normal Replication
 
+Normal replication seems straightforward.
+
+Once a day or hour, a new partition will need to be added to the oplog, and a new oplog reference collection will be created. At that time, if data is old enough, we may also drop the oldest partition in the oplog and one or more oplog reference collections, if the associated GTIDs referencing them are dead.
+
+The nice things is syncing requires very little changes. Any query that used to work on the oplog will still work on the oplog. As for the reference collection, code needs to be added to find the reference collection in the oplog entry instead of blindly assuming that it is "local.oplog.refs".
+
 ### Initial Sync
+
+Initial sync changes are more work. We need to support the clone of a partitioned collection, and we need to change the logic to understand that there are multiple reference collections to copy, not just one. This is work.
 
 ## Upgrade Challenges
 
-THIS DOCUMENT IS NOT YET COMPLETE!!!!!!
+This section is not well thought out yet.
+
+ - How does a 1.3 slave replicate off a 1.4 master?
+ - Can we have mixed environments?
+
+The big challenge comes with the oplog.refs collection. That is the biggie. Maybe we should partition the oplog.refs collection as well. The issue we have right now is that a 1.3 slave has no way of knowing which oplog.refs collection to find data in.
+
+I don't think it's hard to have a 1.4 slave replicate off a 1.3 master. That should just work. If a 1.4 slave cannot find an oplog.refs ns in an oplog entry, it can assume that it is "local.oplog.refs". We also cannot have a 1.3 slave do an initial sync from a 1.4 machine.
+
+Some versioning is already necessary for the new $inc optimizations, and for "addPartition"/"dropPartition" should we support them.
+
+I think we want to have mixed clusters so users can upgrade nodes in their replica set one by one.
+
+So, consider this piece an unsolved problem at the moment.
