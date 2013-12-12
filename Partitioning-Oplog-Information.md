@@ -17,15 +17,13 @@ We have two high level ideas of how to do this:
  - create a new collection type, called partitioned collections, that are implemented at the NamespaceDetails layer and below. Have the oplog be a partitioned collection.
  - Have replication logic manually do partitioning and manage multiple collections.
 
-The solution that I want to do is hybrid. I want the oplog to be a partitioned collection that is implemented at the NamespaceDetails layer and below, and have the oplog.refs collection be broken into multiple collections that are managed manually. Here are the reasons.
+I want partitioned collections. We will partition the oplog and oplog.refs, and once a day or hour, drop a partition.
 
 The oplog is a bit of a user facing collection. Users, and tests, are used to querying it to get results. Changing it to something that is manually managed by replication and tests seems to be more effort. Also, such a change will make it difficult, if not impossible, to have TokuMX 1.3 servers replicate from these servers, making upgrade more challenging. Implementing a partitioned collection also seems easier to unit test.
 
-The oplog.refs collection however, would be more challenging to make partitioned, namely because it is difficult to realize when a partition can be dropped, as we need to know what portions of the oplog are referencing what portions of oplog.refs. The relationship is not linear. That is, given two GTIDs that have references in oplog.refs, the larger GTID may be referencing a portion of oplog.refs that comes before the smaller GTID. I think this problem becomes easier with some manual management.
-
 So, the oplog is a partitioned collection, with each partition storing roughly a day's worth of oplog data. Every day, a new partition is created for the new data, and the oldest partition is dropped. Cursors over the partitioned collection will seamlessly transition from one collection to another under the covers.
 
-Oplog.refs will be broken up into multiple collections. Each entry in the oplog that has a reference will also have a string referencing the ns where the reference lives. Each oplog.refs collection used will maintain the highest GTID that is using its as a reference. To drop one of these collections, the minimum GTID found in the oplog must be greater than the highest referenced GTID. More details of this follow below.
+Oplog.refs will also be a partitioned collection, but some maintenance needs to go into keeping track of whether a partition can be dropped. We cannot blindly drop a partition, because the oplog may have some a row still referencing it. More details of this follow below.
 
 # Solution Details
 
@@ -86,13 +84,11 @@ The cloner will also need to change to support partitioned collections. I have n
 
 The challenge with partitioning the oplog.refs collection is that we don't know when it is safe to remove a partition. We don't know if any GTID still in the oplog has a reference to the partition we are to delete. In fact, if a transaction has been alive long enough, it may have uncommitted data to commit to that partition. I could not think of an elegant way to store a partitioned collection and keep track of when a partition was safe to delete.
 
-Here is a solution that "manually" breaks up the oplog.refs collection.
+Here is what we will do. Somewhere, in some dictionary, we will store the maximum GTID that has a reference in a given partition. This dictionary may be the metadata dictionary of the partitioned oplog.refs, or it may be something else. When a transaction that has spilled into oplog.refs gets a GTID assigned, in an alternate transaction stack, we will check the maximum GTID (assuming it is the maximum, otherwise we do nothing) for the partitions touched (there may be more than one). We use an alternate transaction stack because we don't want to bundle the row lock used to updated this value with all the other work done by this transaction. This can hurt concurrency. It's ok to do this work in a separate transaction because we don't need this max GTID to be consistent with the data after a crash. We just need the max GTID to be some "safe" value. If the actual maximum is something less than the recorded maximum, that's ok.
 
-Have a collection that maintains the list of different oplog.refs collections. At every point in time, transactions in the system have a "designated" collection to store reference data in. Once a day (or hour), this collection is changed to a new collection. If any live transaction was referencing an older collection, it continues referencing that old collection. All entries for a GTID must be stored in one reference collection. In the oplog, a transaction will also store what specific reference collection stores its operation.
+The benefit of this solution is that secondaries can still seamlessly query oplog.refs as it did in 1.3. This makes upgrade much simpler.
 
-Now, the question is, how do we know that it's safe to delete a specific collection. Here is how. Every transaction that stores data in a reference collection, also stores an entry of the form {_id: {GTID: ...}. When we go to remove a reference collection, we can look up the max _id of the form {GTID: ...}. If the GTID stored is less than the minimum GTID in the oplog, it can be removed.
-
-Because we have this idea of storing values in reference collections of the form {_id: {GTID : ...}}, partitioning the oplog.refs collection seems hard but this manual partitioning is easier. What also makes manual partitioning easier is that secondaries (and users) really ever need to query one reference collection at a time, whereas with the oplog, a cursor may have to scan multiple partitions in one pass.
+When we wish to drop a partition, we first check the maximum GTID recorded. If that GTID has already been deleted due to trimming, we can safely drop tihs partition.
 
 ## Changes to Replication Using These New Tools
 
@@ -102,25 +98,19 @@ Normal replication seems straightforward.
 
 Once a day or hour, a new partition will need to be added to the oplog, and a new oplog reference collection will be created. At that time, if data is old enough, we may also drop the oldest partition in the oplog and one or more oplog reference collections, if the associated GTIDs referencing them are dead.
 
-The nice things is syncing requires very little changes. Any query that used to work on the oplog will still work on the oplog. As for the reference collection, code needs to be added to find the reference collection in the oplog entry instead of blindly assuming that it is "local.oplog.refs".
+The nice things is syncing requires no changes. Any query that used to work on the oplog will still work on the oplog.
 
 ### Initial Sync
 
-Initial sync changes are more work. We need to support the clone of a partitioned collection, and we need to change the logic to understand that there are multiple reference collections to copy, not just one. This is work.
+Initial sync changes are more work. We need to support the clone of a partitioned collection. This is work.
 
 ## Upgrade Challenges
 
-This section is not well thought out yet.
+One upgrade challenge is dealing with new oplog entries. If we expose partitioned collections to be replicated, we need to add oplog messages for "addPartition" and "dropPartition". This is no different than the challenge presented by the new $inc optimization as well. So, this particular challenge is not introduced by this work.
 
- - How does a 1.3 slave replicate off a 1.4 master?
- - Can we have mixed environments?
+Another upgrade challenge is converting existing non-partitioned oplog and oplog.refs collections into partitioned ones. We will need to add a "convertToPartitioned" command (that will likely need to be replicated if partitioned collections are supported widely), and we need to run this on startup on the oplog and oplog.refs collections. The conversion will likely create a giant partition that is the entire oplog. So, suppose expireOplogDays is 14, and on startup, the oplog has 14 days of data. The "convertToPartitioned" command will create a partition that has 14 days of data. Trying to break up the existing data into separate partitions will be costly for the user, so we should'nt do it. However, the user needs to be aware of the oplog space usage over the initial thirteen days after upgrade. Thirteen more partitions each having a day's worth of data will be created, and then the first giant partition will be dropped. So, on that thirteenth day, users will have 27 days of oplog data lying around. Users need to be aware that for a period of time, their oplog may grow unless they manually decide to drop the giant partition after a few days (and run for a period of time with less oplog data than specified via expireOplogDays). This is something users need to decide on their own how to manage.
 
-The big challenge comes with the oplog.refs collection. That is the biggie. Maybe we should partition the oplog.refs collection as well. The issue we have right now is that a 1.3 slave has no way of knowing which oplog.refs collection to find data in.
-
-I don't think it's hard to have a 1.4 slave replicate off a 1.3 master. That should just work. If a 1.4 slave cannot find an oplog.refs ns in an oplog entry, it can assume that it is "local.oplog.refs". We also cannot have a 1.3 slave do an initial sync from a 1.4 machine.
-
-Some versioning is already necessary for the new $inc optimizations, and for "addPartition"/"dropPartition" should we support them.
-
-I think we want to have mixed clusters so users can upgrade nodes in their replica set one by one.
-
-So, consider this piece an unsolved problem at the moment.
+## Open Questions as of now
+ - Will the initial implementation allow partitioned collections outside of the local database? If so, replication of new commands need to be implemented.
+ - At some point, will we want to make partitioned collections more fully featured? Adding secondary indexes should not be too difficult. It's just work. Having them work with some of our other fancier features like bulk loading or hot indexing may be difficult if not impossible. Then again, practically no thought has gone into them.
+ - Does the answer to the first question depend on the second? Does it make sense to delay making partitioned collections be replicated until they are more fully featured and we know what we want to do with it?
