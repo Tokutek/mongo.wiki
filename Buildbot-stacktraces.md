@@ -1,5 +1,3 @@
-## Buildbot stacktraces
-
 Buildbot saves the server's log for each test suite, accessible at a URL of the form [http://localhost:8010/builders/continuous_test-linux-c-dbg/builds/359/steps/js-auth/logs/server](http://localhost:8010/builders/continuous_test-linux-c-dbg/builds/359/steps/js-auth/logs/server)
 
 Consider the following snippet of log file from that build:
