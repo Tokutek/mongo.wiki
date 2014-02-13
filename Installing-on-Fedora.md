@@ -26,7 +26,7 @@ Installation
 
         $ sudo yum install tokumx*.rpm
 
-[ce-download]: http://www.tokutek.com/products/downloads/tokumx-ce-downloads/ 
+[ce-download]: http://www.tokutek.com/tokumx-ce-download-packages/
 [ee-download]: http://www.tokutek.com/products/downloads/tokumx-ee-downloads/ 
 
 Running the server
