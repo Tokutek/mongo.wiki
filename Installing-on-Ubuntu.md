@@ -21,7 +21,7 @@ Installation
     You should have these files in your current directory:
 
         $ ls tokumx*.deb
-        tokumx_1.4.0-1_amd64.deb  tokumx-clients_1.4.0-1_amd64.deb  tokumx-common_1.4.0-1_amd64.deb  tokumx-server_1.4.0-1_amd64.deb
+        tokumx_1.4.0-1-precise_amd64.deb  tokumx-clients_1.4.0-1-precise_amd64.deb  tokumx-common_1.4.0-1-precise_amd64.deb  tokumx-server_1.4.0-1-precise_amd64.deb
 
  1. Install the downloaded packages with `dpkg`.  This may complain about
     missing dependencies, if it does, that's ok.
