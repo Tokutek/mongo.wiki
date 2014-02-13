@@ -86,8 +86,9 @@ here:
  1. Add the `replSet` option to `/etc/tokumx.conf` on all machines, for
     example, `replSet = rs0`.
 
- 1. Start the primary, connect to it, and run `rs.initiate()` and then
-    shut it down, to initialize the oplog.
+ 1. Start the primary, connect to it, and run `rs.initiate()` and wait
+    for it to become primary, and then shut it down, to initialize the
+    oplog.
 
     Primary server only:
 
@@ -131,7 +132,7 @@ here:
 
 #### Catchup
 
-This phase uses the `mongo2toku` tool to make the TokuMX replica set catch
+This phase uses the `mongo2toku` tool to catch the TokuMX replica set
 up with the MongoDB replica set by replaying the MongoDB oplog.
 
 Below, suppose the MongoDB replica set is identified by
