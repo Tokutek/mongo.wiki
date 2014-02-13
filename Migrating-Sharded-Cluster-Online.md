@@ -33,7 +33,7 @@ For other migration strategies, start with [[Migrating from MongoDB]] and
     set of TokuMX config servers online.
 
     See
-    [[Migrating from MongoDB: Sharded cluster (offline, individual shards)|Migrating Sharded Cluster Individual Shards]]
+    [[Migrating from MongoDB: Sharded cluster (offline, individual shards)|Migrating Sharded Cluster Offline Individual Shards]]
     for details on how to handle shard and config server hostname changes
     when migrating MongoDB sharded cluster config data.
 
