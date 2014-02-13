@@ -210,7 +210,7 @@ TokuMX replica set.  Therefore, it is possible to simulate the result of
 running a MongoDB sharded cluster workload on a single TokuMX replica
 set.  For details on how to migrate a MongoDB sharded cluster to a single
 TokuMX replica set, see
-[[Migrating from MongoDB: Sharded cluster to replica set|Migrating Sharded Cluster to Replica Set]].
+[[Migrating from MongoDB: Sharded cluster (offline, all data at once)|Migrating Sharded Cluster Offline All Data]].
 
 ### Rolling migration
 
