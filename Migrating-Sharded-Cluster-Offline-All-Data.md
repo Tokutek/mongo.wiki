@@ -42,7 +42,7 @@ For other migration strategies, start with [[Migrating from MongoDB]] and
 
  1. Set up an empty TokuMX sharded cluster.  Deploying a sharded cluster
     in TokuMX is the same as it is
-    [in MongoDB](http://docs.mongodb.org/manual/tutorial/deploy-shard-cluster/)
+    [in MongoDB](http://docs.mongodb.org/manual/tutorial/deploy-shard-cluster/).
 
  1. For each database that was sharded,
     [enable sharding for that database](http://docs.mongodb.org/manual/tutorial/deploy-shard-cluster/#enable-sharding-for-a-database)
@@ -62,7 +62,8 @@ For other migration strategies, start with [[Migrating from MongoDB]] and
 
         $ mongorestore /var/lib/mongodb-$db.backup
 
- 1. Shut down the MongoDB config servers, and remove their `dbpath`s.
+ 1. Shut down the MongoDB config servers, and remove the `dbpath` for
+    them.
 
 ### Special performance considerations
 
