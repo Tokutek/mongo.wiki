@@ -25,8 +25,8 @@ For other migration strategies, start with [[Migrating from MongoDB]] and
 
         $ sudo mongodump --dbpath /var/lib/mongodb --out /var/lib/configdb.backup
 
- 1. Uninstall MongoDB from all machines.  You can also remove the old
-    `dbpath` from all shards and config servers since you have a backup.
+ 1. Uninstall MongoDB from the config servers.  You can also remove the
+    old `dbpath` since you have a backup.
 
  1. Install TokuMX for your distribution on the config servers
     ([[instructions|Installing TokuMX]]) and make sure it starts
