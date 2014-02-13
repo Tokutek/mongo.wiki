@@ -205,7 +205,7 @@ response latencies, and anything else important for your workload.  You
 could also try building additional background indexes on TokuMX.
 
 Since `mongo2toku` just looks like a normal client application to the
-TokuMX server, you can run multiple of them copying data to the same
+TokuMX server, you can run multiple instances copying data to the same
 TokuMX replica set.  Therefore, it is possible to simulate the result of
 running a MongoDB sharded cluster workload on a single TokuMX replica
 set.  For details on how to migrate a MongoDB sharded cluster to a single
