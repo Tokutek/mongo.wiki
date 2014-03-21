@@ -20,7 +20,7 @@ Installation
     You should have these files in your current directory:
 
         $ ls tokumx*.rpm
-        tokumx-1.4.0-1.el6.x86_64.rpm  tokumx-common-1.4.0-1.el6.x86_64.rpm  tokumx-server-1.4.0-1.el6.x86_64.rpm
+        tokumx-1.4.1-1.el6.x86_64.rpm  tokumx-common-1.4.1-1.el6.x86_64.rpm  tokumx-server-1.4.1-1.el6.x86_64.rpm
 
  1. Install the downloaded packages with `yum`.
 
@@ -55,7 +55,7 @@ Connecting to TokuMX
 Use the `mongo` shell:
 
     $ mongo
-    TokuMX mongo shell v1.4.0-mongodb-2.4.9
+    TokuMX mongo shell v1.4.1-mongodb-2.4.9
     connecting to: test
     Welcome to the TokuMX shell.
     For interactive help, type "help".
@@ -66,4 +66,4 @@ Use the `mongo` shell:
     Questions? Try the support group
     	http://groups.google.com/group/tokumx-user
     > db.serverBuildInfo().tokumxVersion
-    1.4.0
+    1.4.1

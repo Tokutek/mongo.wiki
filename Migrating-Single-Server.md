@@ -32,9 +32,9 @@ For other migration strategies, start with [[Migrating from MongoDB]].
     your data has been migrated.
 
         $ mongo
-        TokuMX mongo shell v1.4.0-mongodb-2.4.9
+        TokuMX mongo shell v1.4.1-mongodb-2.4.9
         connecting to: test
         > db.serverBuildInfo().tokumxVersion
-        1.4.0
+        1.4.1
         > show dbs
         ...

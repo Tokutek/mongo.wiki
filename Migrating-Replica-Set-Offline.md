@@ -44,7 +44,7 @@ For other migration strategies, start with [[Migrating from MongoDB]] and
     Primary server only:
 
         $ mongo
-        TokuMX mongo shell v1.4.0-mongodb-2.4.9
+        TokuMX mongo shell v1.4.1-mongodb-2.4.9
         connecting to: test
         > rs.initiate()
         {
@@ -71,7 +71,7 @@ For other migration strategies, start with [[Migrating from MongoDB]] and
     Primary server only:
 
         $ mongo
-        TokuMX mongo shell v1.4.0-mongodb-2.4.9
+        TokuMX mongo shell v1.4.1-mongodb-2.4.9
         connecting to: test
         rs0:PRIMARY> rs.add('db2.domain:27017')
         { "ok" : 1 }
