@@ -1,8 +1,9 @@
-Installing on Ubuntu
-====================
+Installing on Debian and Ubuntu
+===============================
 
 Binary packages of TokuMX Community and Enterprise editions are available
-for Ubuntu 12.04, 13.04, and 13.10.  The packages come in four components:
+for Debian 7 and Ubuntu 12.04, 13.04, and 13.10.  The packages come in
+four components:
 
  * `tokumx` is a metapackage that installs the full TokuMX distribution.
  * `tokumx-clients` contains the `mongo` client shell and various tools like
@@ -12,26 +13,24 @@ for Ubuntu 12.04, 13.04, and 13.10.  The packages come in four components:
  * `tokumx-server` contains the `mongod` database server and the `mongos`
    routing server.
 
-Installation
-------------
+For enterprise packages, see the [enterprise download page][ee-download].
 
- 1. For a full installation, download all four packages from the
-    [community][ce-download] or [enterprise][ee-download] download page.
+Community Edition Installation
+------------------------------
 
-    You should have these files in your current directory:
+ 1. Add the Tokutek package signing key.
 
-        $ ls tokumx*.deb
-        tokumx_1.4.0-1-precise_amd64.deb  tokumx-clients_1.4.0-1-precise_amd64.deb  tokumx-common_1.4.0-1-precise_amd64.deb  tokumx-server_1.4.0-1-precise_amd64.deb
+        $ sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-key 505A7412
 
- 1. Install the downloaded packages with `dpkg`.  This may complain about
-    missing dependencies, if it does, that's ok.
+ 1. Add an entry for the TokuMX package repository for your release
+    (wheezy, precise, raring, or saucy).
 
-        $ sudo dpkg -i tokumx*.deb
+        $ echo "deb [arch=amd64] http://s3.amazonaws.com/tokumx-debs $(lsb_release -cs) main" | sudo tee /etc/apt/sources.list.d/tokumx.list
 
- 1. If there were missing dependencies, install them and finish
-    configuring with `apt-get`:
+ 1. Update apt and install TokuMX.
 
-        $ sudo apt-get -f install
+        $ sudo apt-get update
+        $ sudo apt-get install tokumx
 
 [ce-download]: http://www.tokutek.com/tokumx-ce-download-packages/
 [ee-download]: http://www.tokutek.com/products/downloads/tokumx-ee-downloads/ 
@@ -51,7 +50,12 @@ To migrate your existing data to TokuMX, start here:
         $ sudo service tokumx restart
         $ sudo service tokumx stop
 
- 1. To enable TokuMX on boot, use `update-rc.d`:
+ 1. To enable TokuMX on boot, use `chkconfig` on Debian:
+
+        $ sudo chkconfig tokumx on
+        $ sudo chkconfig tokumx off
+
+    or `update-rc.d` on Ubuntu:
 
         $ sudo update-rc.d tokumx defaults
         $ sudo update-rc.d tokumx remove
@@ -62,7 +66,7 @@ Connecting to TokuMX
 Use the `mongo` shell:
 
     $ mongo
-    TokuMX mongo shell v1.4.0-mongodb-2.4.9
+    TokuMX mongo shell v1.4.1-mongodb-2.4.9
     connecting to: test
     Welcome to the TokuMX shell.
     For interactive help, type "help".
@@ -73,4 +77,4 @@ Use the `mongo` shell:
     Questions? Try the support group
     	http://groups.google.com/group/tokumx-user
     > db.serverBuildInfo().tokumxVersion
-    1.4.0
+    1.4.1

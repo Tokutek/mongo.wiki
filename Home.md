@@ -7,9 +7,8 @@ Table of Contents
 #### [[Installing TokuMX]]
 
  * [[Installing on Centos]]
- * [[Installing on Debian]]
  * [[Installing on Fedora]]
- * [[Installing on Ubuntu]]
+ * [[Installing on Debian and Ubuntu]]
  * [[Installing from a binary tarball|Installing tarball]] on 64-bit
    Linux and OSX
 

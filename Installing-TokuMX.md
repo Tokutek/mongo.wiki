@@ -8,7 +8,6 @@ development purposes only.
 
 For installation instructions, see one of the following pages:
    1. [[Installing on Centos]]
-   1. [[Installing on Debian]]
    1. [[Installing on Fedora]]
-   1. [[Installing on Ubuntu]]
+   1. [[Installing on Debian and Ubuntu]]
    1. [[Installing from a binary tarball|Installing tarball]]
