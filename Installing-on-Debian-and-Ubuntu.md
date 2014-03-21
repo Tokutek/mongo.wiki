@@ -22,6 +22,16 @@ Community Edition Installation
 
         $ sudo apt-key adv --keyserver keyserver.ubuntu.com --recv-key 505A7412
 
+    You can check that the fingerprint is correct:
+
+        $ sudo apt-key finger 505A7412
+        /etc/apt/trusted.gpg
+        --------------------
+        pub   2048R/505A7412 2014-01-27
+              Key fingerprint = DA56 C65D 432E DAB1 F183  AA6F 70A4 E325 505A 7412
+        uid                  Timothy Callaghan (Tokutek Key) <tim@tokutek.com>
+        sub   2048R/46A1A9B9 2014-01-27
+
  1. Add an entry for the TokuMX package repository for your release
     (wheezy, precise, raring, or saucy).
 
