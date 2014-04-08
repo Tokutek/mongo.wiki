@@ -2,8 +2,8 @@ Installing on Debian and Ubuntu
 ===============================
 
 Binary packages of TokuMX Community and Enterprise editions are available
-for Debian 7 and Ubuntu 12.04, 13.04, and 13.10.  The packages come in
-four components:
+for Debian 7 and Ubuntu 12.04, 12.10, 13.04, and 13.10.  The packages come
+in four components:
 
  * `tokumx` is a metapackage that installs the full TokuMX distribution.
  * `tokumx-clients` contains the `mongo` client shell and various tools like
