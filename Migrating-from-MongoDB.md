@@ -1,7 +1,7 @@
 Migrating from MongoDB
 ======================
 
-TokuMX stores all data on disk differently from MongoDB, this is key to
+TokuMX stores all data on disk differently from basic MongoDB, this is key to
 its performance benefits.  Therefore, TokuMX cannot use existing MongoDB
 data files---all MongoDB data must be migrated to the TokuMX data format.
 
