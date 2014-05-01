@@ -37,8 +37,8 @@ Run `mongod`, optionally with `--fork` and `--logpath` or `--syslog`:
     # mongod --dbpath=data --logpath=tokumx.log --fork
 
 If you want TokuMX to start on boot, install the packages for
-[[Centos|Installing on Centos]], [[Debian|Installing on Debian]],
-[[Fedora|Installing on Fedora]], or [[Ubuntu|Installing on Ubuntu]], or
+[[Centos|Installing on Centos]],
+[[Fedora|Installing on Fedora]], [[Debian or Ubuntu|Installing on Debian and Ubuntu]], or
 modify a MongoDB init script to start `/usr/local/bin/mongod` instead of
 `/usr/bin/mongod`.  Most MongoDB init scripts use `numactl`, this is not
 necessary for TokuMX, but won't hurt either.
