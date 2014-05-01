@@ -13,6 +13,8 @@ from that of other databases.  This document serves as a starting point
 for understanding TokuMX's resource usage, for the four most commonly
 constrained resources: CPU, RAM, disk, and network.
 
+### CPU ###
+
 CPU usage is attributed to:
 
  * Compression work.  When data blocks are written to disk (for checkpoint
@@ -34,6 +36,8 @@ CPU usage is attributed to:
    indexes (non-background ensureIndex operations as well as loading
    collections with mongorestore).
 
+### RAM ###
+
 RAM usage is configurable with the `--cacheSize` parameter, and is
 attributed to:
 
@@ -49,6 +53,8 @@ attributed to:
  * Transient data for cursors, transactions, intermediate aggregation
    results, thread stacks, etc.  Typically negligible except on extremely
    memory-constrained systems.
+
+### Disk ###
 
 Disk usage is attributed to:
 
@@ -72,6 +78,8 @@ Disk usage is attributed to:
  * Writing and reading intermediate files to and from disk during bulk
    load.  This I/O is all sequential, and can be placed on a different
    device with the `--tmpDir` server parameter.
+
+### Network ###
 
 Network usage is almost identical to MongoDB, and is attributed to:
 
