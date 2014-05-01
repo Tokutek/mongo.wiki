@@ -1,7 +1,7 @@
 Migrating from MongoDB: Replica sets
 ====================================
 
-When migrating from a MongoDB replica set, there are two strategies to
+When migrating from a basic MongoDB replica set, there are two strategies to
 choose from: "offline" or "online".
 
  * [[Migrating from MongoDB: Replica set (offline)|Migrating Replica Set Offline]]
