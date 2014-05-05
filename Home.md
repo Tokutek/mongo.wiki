@@ -23,9 +23,10 @@ Table of Contents
    - [[Offline, all data at once|Migrating Sharded Cluster Offline All Data]]
    - [[Online|Migrating Sharded Cluster Online]]
 
-#### Monitoring TokuMX
+#### [[Monitoring TokuMX]]
 
  * [[TokuMX Resource Usage]]
+ * [[Monitoring a Single Server|TokuMX Monitoring Single Server]]
 
 #### Other pages
 

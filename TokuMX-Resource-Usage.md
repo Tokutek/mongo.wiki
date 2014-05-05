@@ -1,9 +1,8 @@
 TokuMX Resource Usage
 =====================
 
-A database administrator needs to have a good understanding of how a
-database uses system resources.  This information is useful for capacity
-planning, performance tuning, and incident diagnostics.
+> This document is part of a series on
+> [[monitoring a TokuMX database installation|Monitoring TokuMX]].
 
 TokuMX is unlike most databases in that, even when data is much larger
 than RAM, it can still be mostly CPU-bound on some workloads that would
