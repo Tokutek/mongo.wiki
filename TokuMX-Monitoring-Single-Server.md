@@ -26,12 +26,12 @@ counter reset.
 
 #### Contents ####
 
- * [Performance](#Performance)
- * [CPU](#CPU)
- * [Memory](#Memory)
- * [Disk Space](#Disk-Space)
- * [Disk Utilization](#Disk-Utilization)
- * [Anomalies](#Anomalies)
+ * [Performance](#performance)
+ * [CPU](#cpu)
+ * [Memory](#memory)
+ * [Disk Space](#disk-space)
+ * [Disk Utilization](#disk-utilization)
+ * [Anomalies](#anomalies)
 
 ## Performance ##
 
@@ -345,7 +345,7 @@ TokuMX also tracks some anomalous events, which will appear in
  * `serverStatus.ft.alerts.longWaitEvents.fsync.{count,time}`:
 
    Same information as
-   [`serverStatus.ft.fsync.{count,time}`](#Logger-Writes), but only for
+   [`serverStatus.ft.fsync.{count,time}`](#logger-writes), but only for
    fsync operations that took more than 1 second.
 
  * `serverStatus.ft.alerts.longWaitEvents.cachePressure.{count,time}`:
