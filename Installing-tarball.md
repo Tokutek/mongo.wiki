@@ -15,11 +15,11 @@ Installation
     [enterprise][ee-download] download page.
  1. Unpack the tarball to `/opt`:
 
-        # tar xzf tokumx-1.4.1-linux-x86_64-main.tar.gz -C /opt
+        # tar xzf tokumx-1.4.2-linux-x86_64-main.tar.gz -C /opt
 
  1. Create symlinks from `/usr/local/bin` to the unpacked directory:
 
-        # ln -sf /opt/tokumx-1.4.1-linux-x86_64/bin/* /usr/local/bin/
+        # ln -sf /opt/tokumx-1.4.2-linux-x86_64/bin/* /usr/local/bin/
 
  1. Ensure that `/usr/local/bin` is on your `PATH` before `/usr/bin`:
 
@@ -49,7 +49,7 @@ Connecting to TokuMX
 Use the `mongo` shell:
 
     $ mongo
-    TokuMX mongo shell v1.4.1-mongodb-2.4.9
+    TokuMX mongo shell v1.4.2-mongodb-2.4.10
     connecting to: test
     Welcome to the TokuMX shell.
     For interactive help, type "help".
@@ -60,7 +60,7 @@ Use the `mongo` shell:
     Questions? Try the support group
     	http://groups.google.com/group/tokumx-user
     > db.serverBuildInfo().tokumxVersion
-    1.4.1
+    1.4.2
 
 Upgrading
 ---------

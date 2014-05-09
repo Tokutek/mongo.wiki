@@ -93,7 +93,7 @@ here:
     Primary server only:
 
         $ mongo
-        TokuMX mongo shell v1.4.1-mongodb-2.4.9
+        TokuMX mongo shell v1.4.2-mongodb-2.4.10
         connecting to: test
         > rs.initiate()
         {
@@ -120,7 +120,7 @@ here:
     Primary server only:
 
         $ mongo
-        TokuMX mongo shell v1.4.1-mongodb-2.4.9
+        TokuMX mongo shell v1.4.2-mongodb-2.4.10
         connecting to: test
         rs0:PRIMARY> rs.add('db2.domain:27017')
         { "ok" : 1 }
