@@ -62,9 +62,6 @@ steps that take a backup of a secondary.
 
  1. Start the secondary back up and let it catch up with its replica set.
 
- 1. Shut down the existing MongoDB servers on each machine in the replica
-    set to make sure you get a consistent backup.
-
 #### Import
 
 You need to import this backup into a TokuMX replica set.  The latter half
