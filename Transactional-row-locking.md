@@ -1,6 +1,6 @@
 # Serializable isolation
 
-In TokuMX, write transactions have __serializable__ isolation for all documents affected by the write operation. For an insert, this means the primary key, and for an update, it means the entire set of documents matched by the query. That means an update that looks like 'db.coll.update({}, { $set: { field:1  } }, { multi: true })` will be pathologically bad. It will serialize with all other write operations that affect any document in `coll`. TokuMX accomplishes this by storing __row lock__ information in the TokuFT storage engine.
+In TokuMX, write transactions have __serializable__ isolation for all documents affected by the write operation. For an insert, this means the primary key, and for an update, it means the entire set of documents matched by the query. That means an update that looks like 'db.coll.update({}, { $set: { field:1  } }, { multi: true }) will be pathologically bad. It will serialize with all other write operations that affect any document in __coll__. TokuMX accomplishes this by storing __row lock__ information in the TokuFT storage engine.
 
 # Representing row locks
 
