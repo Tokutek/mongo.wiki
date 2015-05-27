@@ -4,7 +4,7 @@ In TokuMX, write transactions have __serializable__ isolation for all documents 
 
 ### Representing row locks
 
-Row locks are represented by simple begin, end key range pairs whose endpoints may or may not be inclusive. Taking the above example, the table-scan update statement will storage a [ -inf, +inf ] (inclusive ends here) row lock in the primary-key index for `coll`, which is typically the _id index. Any new transaction that wants to write a row in bewteen -inf and +info (ie: all keys fall into this range) will see that an existing, overlapping lock exists and block until it is released.
+Row locks are represented by simple begin, end key range pairs whose endpoints may or may not be inclusive. Taking the above example, the table-scan update statement will storage a-inf, +inf (inclusive ends here) row lock in the primary-key index for `coll`, which is typically the _id index. Any new transaction that wants to write a row in bewteen -inf and +info (ie: all keys fall into this range) will see that an existing, overlapping lock exists and block until it is released.
 
 ### Document locks vs Index locks
 
