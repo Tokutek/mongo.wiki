@@ -17,7 +17,7 @@ For other migration strategies, start with [[Migrating from MongoDB]].
 
         $ sudo mongodump --dbpath /var/lib/mongodb --out /var/lib/mongodb.backup
 
-        - MongoDB newest version -
+        - MongoDB latest version -
 
         $ sudo mongodump --out /var/lib/mongodb.backup
 
