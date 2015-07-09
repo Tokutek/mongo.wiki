@@ -17,6 +17,10 @@ For other migration strategies, start with [[Migrating from MongoDB]].
 
         $ sudo mongodump --dbpath /var/lib/mongodb --out /var/lib/mongodb.backup
 
+        - MongoDB newest version -
+
+        $ sudo mongodump --out /var/lib/mongodb.backup
+
  1. Uninstall MongoDB.  You can also remove the old `dbpath` since you
     have a backup.
 
