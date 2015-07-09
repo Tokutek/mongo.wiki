@@ -29,6 +29,10 @@ steps that take a backup of a secondary.
 
         $ sudo mongodump --dbpath /var/lib/mongodb --out /var/lib/mongodb.backup
 
+        - MongoDB latest version -
+
+        $ sudo mongodump --out /var/lib/mongodb.backup
+
  1. While the secondary is down, connect to the primary and find out the
     `OpTime` that the secondary was at when it was shut down.  Look for
     the `optime` for the machine in the `members` array that is `"(not
